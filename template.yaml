@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: AWS Serverless Image Auto-Renamer (Stage 2 - Core Processing Pipeline)
+Description: AWS Serverless Image Auto-Renamer (Stage 3 - Auth, API & Processing Pipeline)
 
 Parameters:
   Stage:
@@ -9,6 +9,14 @@ Parameters:
     AllowedValues:
       - dev
       - prod
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+  GoogleClientId:
+    Type: String
+  GoogleClientSecret:
+    Type: String
+    NoEcho: true
 
 Globals:
   Function:
@@ -27,6 +35,9 @@ Globals:
         POWERTOOLS_LOG_LEVEL: INFO
 
 Resources:
+  # -----------------------------
+  # Data & Ingestion Layer
+  # -----------------------------
   ImagesTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -98,6 +109,15 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - POST
+            AllowedOrigins:
+              - !Ref AllowedOrigin
+            AllowedHeaders:
+              - "*"
+            MaxAge: 600
       LifecycleConfiguration:
         Rules:
           - Id: ExpireOrphanedUploads
@@ -160,6 +180,111 @@ Resources:
               Bool:
                 aws:SecureTransport: "false"
 
+  # -----------------------------
+  # Auth Layer (Cognito + Google)
+  # -----------------------------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "image-renamer-users-${Stage}"
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub "img-renamer-${Stage}-${AWS::AccountId}"
+      UserPoolId: !Ref UserPool
+
+  GoogleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: "openid email profile"
+      AttributeMapping:
+        email: email
+        username: sub
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: GoogleIdentityProvider
+    Properties:
+      ClientName: !Sub "image-renamer-web-${Stage}"
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      SupportedIdentityProviders:
+        - COGNITO
+        - Google
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      CallbackURLs:
+        - !Ref AllowedOrigin
+        - !Sub "${AllowedOrigin}/callback"
+      LogoutURLs:
+        - !Ref AllowedOrigin
+
+  # -----------------------------
+  # API Layer (HTTP API v2)
+  # -----------------------------
+  ImagesHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
+
+  # -----------------------------
+  # Compute Layer (3 Lambdas)
+  # -----------------------------
   ImageProcessorLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -221,6 +346,105 @@ Resources:
         EntryPoints:
           - src/processor/index.ts
 
+  UploadUrlLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/image-renamer-upload-url-${Stage}"
+      RetentionInDays: 14
+
+  UploadUrlFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: UploadUrlLogGroup
+    Properties:
+      FunctionName: !Sub "image-renamer-upload-url-${Stage}"
+      CodeUri: backend/
+      Handler: index.handler
+      Environment:
+        Variables:
+          IMAGES_TABLE_NAME: !Ref ImagesTable
+          INPUT_BUCKET_NAME: !Ref InputBucket
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: PutImageMetadata
+              Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt ImagesTable.Arn
+            - Sid: PutInputBucket
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub "${InputBucket.Arn}/*"
+      Events:
+        CreateUploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ImagesHttpApi
+            Path: /upload-url
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: node24
+        Sourcemap: true
+        EntryPoints:
+          - src/upload_url/index.ts
+
+  MetadataLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/image-renamer-metadata-${Stage}"
+      RetentionInDays: 14
+
+  MetadataFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: MetadataLogGroup
+    Properties:
+      FunctionName: !Sub "image-renamer-metadata-${Stage}"
+      CodeUri: backend/
+      Handler: index.handler
+      Environment:
+        Variables:
+          IMAGES_TABLE_NAME: !Ref ImagesTable
+          OUTPUT_BUCKET_NAME: !Ref OutputBucket
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: QueryImagesMetadata
+              Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+              Resource: !GetAtt ImagesTable.Arn
+            - Sid: ReadOutputBucket
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub "${OutputBucket.Arn}/*"
+      Events:
+        ListImages:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ImagesHttpApi
+            Path: /images
+            Method: GET
+        GetImage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ImagesHttpApi
+            Path: /images/{imageId}
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: node24
+        Sourcemap: true
+        EntryPoints:
+          - src/metadata/index.ts
+
 Outputs:
   ImagesTableName:
     Value: !Ref ImagesTable
@@ -234,3 +458,11 @@ Outputs:
     Value: !Ref ProcessingDLQ
   ImageProcessorFunctionName:
     Value: !Ref ImageProcessorFunction
+  ApiEndpoint:
+    Value: !Sub "https://${ImagesHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}"
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  CognitoDomainUrl:
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
