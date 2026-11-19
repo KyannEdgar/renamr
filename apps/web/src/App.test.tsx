@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { SESSION_KEY } from "./services/auth";
 
-describe("App Orchestrator", () => {
+describe("App Router & Route Orchestration", () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
@@ -22,8 +22,32 @@ describe("App Orchestrator", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("renders unauthenticated view when no active session exists", () => {
-    render(<App />);
+  it("renders Landing Page on public root route ('/')", () => {
+    render(<App initialPath="/" />);
+
+    // Brand and Hero
+    expect(screen.getByTestId("landing-brand")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /transform raw filenames into descriptive assets in seconds/i,
+      })
+    ).toBeInTheDocument();
+
+    // Before/After demonstration
+    expect(screen.getByTestId("before-after-demo")).toBeInTheDocument();
+    expect(screen.getByText("IMG_9482.jpg")).toBeInTheDocument();
+    expect(screen.getByText("golden-retriever-playing-fetch.jpg")).toBeInTheDocument();
+
+    // CTAs to /auth
+    expect(screen.getByTestId("signin-cta")).toHaveAttribute("href", "/auth");
+    expect(screen.getByRole("link", { name: /get started free/i })).toHaveAttribute(
+      "href",
+      "/auth"
+    );
+  });
+
+  it("renders Authentication Page on '/auth'", () => {
+    render(<App initialPath="/auth" />);
 
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(
@@ -32,16 +56,23 @@ describe("App Orchestrator", () => {
     expect(
       screen.getByRole("button", { name: /sign in with email/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /back to home/i })).toHaveAttribute("href", "/");
 
-    // Dropzone and gallery should not be present in unauthenticated view
-    expect(
-      screen.queryByRole("button", { name: /drop.*images/i })
-    ).not.toBeInTheDocument();
+    // Dropzone and gallery should not be present
+    expect(screen.queryByRole("button", { name: /drop.*images/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/processed images/i)).not.toBeInTheDocument();
   });
 
-  it("initiates OAuth redirect on login button clicks", async () => {
-    render(<App />);
+  it("redirects unauthenticated visitors from protected '/dashboard' to '/auth'", async () => {
+    render(<App initialPath="/dashboard" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    });
+  });
+
+  it("initiates OAuth redirect on login button clicks in AuthPage", async () => {
+    render(<App initialPath="/auth" />);
 
     const assignSpy = vi.spyOn(window.location, "assign");
 
@@ -72,7 +103,7 @@ describe("App Orchestrator", () => {
     assignSpy.mockRestore();
   });
 
-  it("renders authenticated shell with user email, dropzone, and gallery when session exists", async () => {
+  it("renders authenticated shell on '/dashboard' when session exists", async () => {
     const mockSession = {
       idToken: "mock.jwt.token",
       email: "developer@example.com",
@@ -80,13 +111,11 @@ describe("App Orchestrator", () => {
     };
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(mockSession));
 
-    render(<App />);
+    render(<App initialPath="/dashboard" />);
 
     expect(screen.getByText("developer@example.com")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sign out/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /drop.*images/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /drop.*images/i })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Processed Images (0)")).toBeInTheDocument();
@@ -102,19 +131,20 @@ describe("App Orchestrator", () => {
     };
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(mockSession));
 
-    render(<App />);
+    render(<App initialPath="/dashboard" />);
 
     const signOutBtn = screen.getByRole("button", { name: /sign out/i });
     fireEvent.click(signOutBtn);
 
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
     await waitFor(() => {
+      // Upon sign out from dashboard, ProtectedRoute redirects to /auth
       expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     });
   });
 
   it("toggles light and dark themes and updates document data-theme and localStorage", () => {
-    render(<App />);
+    render(<App initialPath="/" />);
 
     const themeToggleBtn = screen.getByRole("button", { name: /switch to/i });
     const initialTheme = document.documentElement.getAttribute("data-theme");
