@@ -1,0 +1,74 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { LandingNav } from "./LandingNav";
+import { AuthContext } from "../../contexts/AuthContext";
+import { ThemeProvider } from "../../contexts/ThemeContext";
+import type { AuthContextValue } from "../../types";
+
+function renderWithAuth(contextValue: Partial<AuthContextValue> = {}) {
+  const defaultValue: AuthContextValue = {
+    session: null,
+    isLoading: false,
+    error: null,
+    login: vi.fn(),
+    loginWithPassword: vi.fn(),
+    registerWithPassword: vi.fn(),
+    confirmSignUpCode: vi.fn(),
+    resendConfirmation: vi.fn(),
+    logout: vi.fn(),
+    refreshSession: vi.fn(),
+    clearError: vi.fn(),
+    ...contextValue,
+  };
+
+  return render(
+    <ThemeProvider>
+      <AuthContext.Provider value={defaultValue}>
+        <LandingNav />
+      </AuthContext.Provider>
+    </ThemeProvider>
+  );
+}
+
+describe("LandingNav Component", () => {
+  it("renders brand logo with home link", () => {
+    renderWithAuth();
+
+    const brand = screen.getByTestId("landing-brand");
+    expect(brand).toBeInTheDocument();
+    expect(brand).toHaveAttribute("href", "/");
+    expect(brand).toHaveTextContent("Renamr.");
+  });
+
+  it("renders anchor links for navigation", () => {
+    renderWithAuth();
+
+    expect(screen.getByRole("link", { name: /playground/i })).toHaveAttribute("href", "#playground");
+    expect(screen.getByRole("link", { name: /features/i })).toHaveAttribute("href", "#features");
+    expect(screen.getByRole("link", { name: /security/i })).toHaveAttribute("href", "#security");
+  });
+
+  it("renders 'Sign In' CTA leading to /auth when unauthenticated", () => {
+    renderWithAuth({ session: null });
+
+    const signinCta = screen.getByTestId("signin-cta");
+    expect(signinCta).toBeInTheDocument();
+    expect(signinCta).toHaveAttribute("href", "/auth");
+    expect(screen.queryByTestId("dashboard-cta")).not.toBeInTheDocument();
+  });
+
+  it("renders 'Go to Dashboard' CTA leading to /dashboard when authenticated", () => {
+    renderWithAuth({
+      session: {
+        idToken: "mock.jwt.token",
+        email: "user@example.com",
+        expiresAt: Date.now() + 3600_000,
+      },
+    });
+
+    const dashboardCta = screen.getByTestId("dashboard-cta");
+    expect(dashboardCta).toBeInTheDocument();
+    expect(dashboardCta).toHaveAttribute("href", "/dashboard");
+    expect(screen.queryByTestId("signin-cta")).not.toBeInTheDocument();
+  });
+});
