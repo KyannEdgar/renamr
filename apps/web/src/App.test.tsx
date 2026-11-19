@@ -50,6 +50,8 @@ describe("App Router & Route Orchestration", () => {
     render(<App initialPath="/auth" />);
 
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /create account/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /continue with google/i })
     ).toBeInTheDocument();
@@ -71,12 +73,11 @@ describe("App Router & Route Orchestration", () => {
     });
   });
 
-  it("initiates OAuth redirect on login button clicks in AuthPage", async () => {
+  it("initiates OAuth redirect when Continue with Google is clicked", async () => {
     render(<App initialPath="/auth" />);
 
     const assignSpy = vi.spyOn(window.location, "assign");
 
-    // Click Continue with Google
     const googleButton = screen.getByRole("button", { name: /continue with google/i });
     fireEvent.click(googleButton);
 
@@ -87,20 +88,75 @@ describe("App Router & Route Orchestration", () => {
       expect(redirectUrl).toContain("response_type=code");
     });
 
-    assignSpy.mockClear();
+    assignSpy.mockRestore();
+  });
 
-    // Click Sign in with Email
-    const emailButton = screen.getByRole("button", { name: /sign in with email/i });
-    fireEvent.click(emailButton);
+  it("switches tabs between Sign In and Create Account on AuthPage", async () => {
+    render(<App initialPath="/auth" />);
 
-    await waitFor(() => {
-      expect(assignSpy).toHaveBeenCalled();
-      const redirectUrl = assignSpy.mock.calls[0]![0];
-      expect(redirectUrl).not.toContain("identity_provider=Google");
-      expect(redirectUrl).toContain("response_type=code");
+    const signUpTab = screen.getByRole("tab", { name: /create account/i });
+    fireEvent.click(signUpTab);
+
+    expect(screen.getByRole("heading", { name: /create account/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^create account$/i })
+    ).toBeInTheDocument();
+
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    fireEvent.change(passwordInput, { target: { value: "Test1234!" } });
+
+    expect(screen.getByText("Password Strength")).toBeInTheDocument();
+    expect(screen.getByText(/Strong/i)).toBeInTheDocument();
+  });
+
+  it("submits email/password login and transitions to dashboard", async () => {
+    // Valid JWT with 1 hour expiration
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = btoa(
+      JSON.stringify({
+        email: "developer@example.com",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        sub: "user-123",
+      })
+    );
+    const mockIdToken = `${header}.${payload}.mock-signature`;
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (typeof url === "string" && url.includes("cognito-idp")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            AuthenticationResult: {
+              IdToken: mockIdToken,
+              AccessToken: "mock-access-token",
+              RefreshToken: "mock-refresh-token",
+              ExpiresIn: 3600,
+            },
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] }),
+      };
     });
 
-    assignSpy.mockRestore();
+    render(<App initialPath="/auth" />);
+
+    const emailInput = screen.getByLabelText(/email address/i);
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    const submitButton = screen.getByRole("button", { name: /sign in with email/i });
+
+    fireEvent.change(emailInput, { target: { value: "developer@example.com" } });
+    fireEvent.change(passwordInput, { target: { value: "Password123!" } });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
+      expect(screen.getByText("developer@example.com")).toBeInTheDocument();
+    });
   });
 
   it("renders authenticated shell on '/dashboard' when session exists", async () => {
