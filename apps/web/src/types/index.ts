@@ -29,6 +29,12 @@ export interface AuthSession {
   email: string;
 }
 
+export interface SignUpResult {
+  requiresConfirmation: boolean;
+  destination?: string;
+  email: string;
+}
+
 export type Theme = "light" | "dark";
 
 export interface ThemeContextValue {
@@ -42,6 +48,10 @@ export interface AuthContextValue {
   isLoading: boolean;
   error: string | null;
   login: (provider?: "Google") => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<void>;
+  registerWithPassword: (email: string, password: string) => Promise<SignUpResult>;
+  confirmSignUpCode: (email: string, code: string) => Promise<void>;
+  resendConfirmation: (email: string) => Promise<string>;
   logout: () => void;
   refreshSession: () => Promise<AuthSession | null>;
   clearError: () => void;

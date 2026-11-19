@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useEffect, useState } from "react";
-import type { AuthContextValue, AuthSession } from "../types";
+import type { AuthContextValue, AuthSession, SignUpResult } from "../types";
 import {
   clearSession as clearStorageSession,
   completeLoginFromCallback,
@@ -8,6 +8,12 @@ import {
   refreshSession as authRefreshSession,
   startLogin,
 } from "../services/auth";
+import {
+  confirmUserSignUp,
+  registerWithEmailPassword,
+  resendSignUpCode,
+  signInWithEmailPassword,
+} from "../services/cognitoAuth";
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -39,6 +45,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (provider?: "Google"): Promise<void> => {
     setError(null);
     await startLogin(provider);
+  }, []);
+
+  const loginWithPassword = useCallback(
+    async (email: string, password: string): Promise<void> => {
+      setError(null);
+      setIsLoading(true);
+      try {
+        const newSession = await signInWithEmailPassword(email, password);
+        setSession(newSession);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to sign in";
+        setError(msg);
+        throw err;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  const registerWithPassword = useCallback(
+    async (email: string, password: string): Promise<SignUpResult> => {
+      setError(null);
+      setIsLoading(true);
+      try {
+        return await registerWithEmailPassword(email, password);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to create account";
+        setError(msg);
+        throw err;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  const confirmSignUpCode = useCallback(
+    async (email: string, code: string): Promise<void> => {
+      setError(null);
+      setIsLoading(true);
+      try {
+        await confirmUserSignUp(email, code);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to verify code";
+        setError(msg);
+        throw err;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  const resendConfirmation = useCallback(async (email: string): Promise<string> => {
+    setError(null);
+    try {
+      return await resendSignUpCode(email);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to resend code";
+      setError(msg);
+      throw err;
+    }
   }, []);
 
   // Handle PKCE callback exchange
@@ -91,6 +160,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         error,
         login,
+        loginWithPassword,
+        registerWithPassword,
+        confirmSignUpCode,
+        resendConfirmation,
         logout,
         refreshSession,
         clearError,
