@@ -6,6 +6,8 @@ export interface HeaderProps {
 }
 
 export function Header({ email, onLogout }: HeaderProps) {
+  const avatarLetter = email ? email.charAt(0).toUpperCase() : "";
+
   return (
     <header className="header">
       <div className="brand brand-title" data-testid="brand-logo">
@@ -14,7 +16,32 @@ export function Header({ email, onLogout }: HeaderProps) {
       <div className="header-actions">
         {email ? (
           <>
-            <span className="user-email">{email}</span>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <div
+                style={{
+                  width: "28px",
+                  height: "28px",
+                  borderRadius: "var(--radius-full)",
+                  background: "var(--color-accent-subtle)",
+                  color: "var(--color-accent-primary)",
+                  fontWeight: 700,
+                  fontSize: "0.82rem",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                aria-hidden="true"
+              >
+                {avatarLetter}
+              </div>
+              <span className="user-email">{email}</span>
+            </div>
             <ThemeToggle />
             <button type="button" onClick={onLogout}>
               Sign out

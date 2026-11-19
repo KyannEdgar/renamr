@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { ImageCard } from "./ImageCard";
 import type { ImageItem } from "../../types";
 import { ImageStatus } from "../../types";
@@ -146,5 +146,67 @@ describe("ImageCard", () => {
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("copies filename to clipboard when copy button is clicked", async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: writeTextMock,
+      },
+    });
+
+    const item: ImageItem = {
+      userId: "user-1",
+      imageId: "img-008",
+      status: ImageStatus.COMPLETED,
+      originalFilename: "raw.jpg",
+      generatedFilename: "playful-puppy.jpg",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    render(<ImageCard item={item} />);
+
+    const copyBtn = screen.getByRole("button", { name: /copy filename/i });
+    await act(async () => {
+      fireEvent.click(copyBtn);
+    });
+
+    expect(writeTextMock).toHaveBeenCalledWith("playful-puppy.jpg");
+  });
+
+  it("opens DeleteConfirmModal and invokes onDelete when confirmed", async () => {
+    const onDeleteMock = vi.fn().mockResolvedValue(undefined);
+
+    const item: ImageItem = {
+      userId: "user-1",
+      imageId: "img-009",
+      status: ImageStatus.COMPLETED,
+      originalFilename: "to-delete.jpg",
+      generatedFilename: "to-delete-processed.jpg",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    render(<ImageCard item={item} onDelete={onDeleteMock} />);
+
+    // Click delete button on the card
+    const deleteBtn = screen.getByRole("button", { name: /delete image to-delete-processed\.jpg/i });
+    await act(async () => {
+      fireEvent.click(deleteBtn);
+    });
+
+    // Modal dialog should open
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /delete image/i })).toBeInTheDocument();
+
+    // Click Delete Image in modal
+    const confirmDeleteBtn = screen.getByRole("button", { name: /^delete image$/i });
+    await act(async () => {
+      fireEvent.click(confirmDeleteBtn);
+    });
+
+    expect(onDeleteMock).toHaveBeenCalledWith("img-009");
   });
 });
