@@ -307,43 +307,43 @@ apps/web/src/
 ## Phased Milestone Implementation Checklist
 
 ```markdown
-- [ ] **Phase 1: Design Tokens, Typography & Font Assets**
-  - [ ] Set up `apps/web/src/styles/tokens.css` with `#990011` crimson and `#FCF6F5` porcelain palette.
-  - [ ] Configure `apps/web/src/styles/fonts.css` with Coolvetica font-face and fallback stack.
-  - [ ] Add Google Fonts (`Plus Jakarta Sans`) link in `index.html`.
-  - [ ] Verify WCAG AA/AAA contrast ratios across light and dark modes.
+- [x] **Phase 1: Design Tokens, Typography & Font Assets**
+  - [x] Set up `apps/web/src/styles/tokens.css` with `#990011` crimson and `#FCF6F5` porcelain palette.
+  - [x] Configure `apps/web/src/styles/fonts.css` with Coolvetica font-face and fallback stack.
+  - [x] Add Google Fonts (`Plus Jakarta Sans`) link in `index.html`.
+  - [x] Verify WCAG AA/AAA contrast ratios across light and dark modes.
 
-- [ ] **Phase 2: Routing Architecture & Page Shells**
-  - [ ] Install lightweight router (`wouter`).
-  - [ ] Create `ProtectedRoute.tsx` route guard.
-  - [ ] Refactor `App.tsx` to mount routes for `/`, `/auth`, `/callback`, and `/dashboard`.
-  - [ ] Create stub page components for `LandingPage`, `AuthPage`, and `DashboardPage`.
+- [x] **Phase 2: Routing Architecture & Page Shells**
+  - [x] Install lightweight router (`wouter`).
+  - [x] Create `ProtectedRoute.tsx` route guard.
+  - [x] Refactor `App.tsx` to mount routes for `/`, `/auth`, `/callback`, and `/dashboard`.
+  - [x] Create stub page components for `LandingPage`, `AuthPage`, and `DashboardPage`.
 
-- [ ] **Phase 3: Cognito Direct Email/Password Auth Service**
-  - [ ] Implement `cognitoAuth.ts` with `InitiateAuth`, `SignUp`, `ConfirmSignUp`, and error parsers.
-  - [ ] Extend `AuthContext.tsx` with email/password methods and confirmation state.
-  - [ ] Build `AuthPage.tsx` with tabbed Sign In / Create Account forms and `VerificationModal`.
-  - [ ] Implement Google OAuth fallback button and preserve existing PKCE flow.
-  - [ ] Author unit tests for `cognitoAuth.ts` and `AuthPage.tsx`.
+- [x] **Phase 3: Cognito Direct Email/Password Auth Service**
+  - [x] Implement `cognitoAuth.ts` with `InitiateAuth`, `SignUp`, `ConfirmSignUp`, and error parsers.
+  - [x] Extend `AuthContext.tsx` with email/password methods and confirmation state.
+  - [x] Build `AuthPage.tsx` with tabbed Sign In / Create Account forms and `VerificationModal`.
+  - [x] Implement Google OAuth fallback button and preserve existing PKCE flow.
+  - [x] Author unit tests for `cognitoAuth.ts` and `AuthPage.tsx`.
 
-- [ ] **Phase 4: Landing Page & Interactive AI Playground**
-  - [ ] Build `LandingNav` with stylized "Renamr." branding.
-  - [ ] Build `HeroSection` with animated Before/After filename comparison.
-  - [ ] Build `InteractivePlayground` with client-side simulated Rekognition label tagging.
-  - [ ] Build `FeatureGrid` with the 4 core value proposition cards.
-  - [ ] Build `LandingFooter`.
+- [x] **Phase 4: Landing Page & Interactive AI Playground**
+  - [x] Build `LandingNav` with stylized "Renamr." branding.
+  - [x] Build `HeroSection` with animated Before/After filename comparison.
+  - [x] Build `InteractivePlayground` with client-side simulated Rekognition label tagging.
+  - [x] Build `FeatureGrid` with the 4 core value proposition cards.
+  - [x] Build `LandingFooter`.
 
-- [ ] **Phase 5: Dashboard Revamp & Gallery Polish**
-  - [ ] Build `ControlBar` with real-time filename & label search and status filters.
-  - [ ] Enhance `ImageCard` with one-click copy, confidence label chips, and thumbnail skeletons.
-  - [ ] Implement `DeleteModal` with accessible keyboard dialog controls.
-  - [ ] Verify real-time polling updates across `PENDING` -> `PROCESSING` -> `COMPLETED`.
+- [x] **Phase 5: Dashboard Revamp & Gallery Polish**
+  - [x] Build `ControlBar` with real-time filename & label search and status filters.
+  - [x] Enhance `ImageCard` with one-click copy, confidence label chips, and thumbnail skeletons.
+  - [x] Implement `DeleteModal` with accessible keyboard dialog controls.
+  - [x] Verify real-time polling updates across `PENDING` -> `PROCESSING` -> `COMPLETED`.
 
-- [ ] **Phase 6: Full Verification, Testing & Build**
-  - [ ] Update and expand Vitest test suites across components, routes, and services.
-  - [ ] Run `npm run typecheck -w apps/web`.
-  - [ ] Run `npm run test -w apps/web`.
-  - [ ] Run `npm run build -w apps/web` to confirm clean production asset bundling.
+- [x] **Phase 6: Full Verification, Testing & Build**
+  - [x] Update and expand Vitest test suites across components, routes, and services.
+  - [x] Run `npm run typecheck -w apps/web`.
+  - [x] Run `npm run test -w apps/web`.
+  - [x] Run `npm run build -w apps/web` to confirm clean production asset bundling.
 ```
 
 ---
