@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Typography: Display (Coolvetica) & Body (Plus Jakarta Sans / Inter)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Coolvetica";
+  src:
+    local("Coolvetica Regular"),
+    local("Coolvetica"),
+    url("/fonts/Coolvetica-Regular.woff2") format("woff2"),
+    url("/fonts/Coolvetica-Regular.woff") format("woff");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Display & Headline Classes */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Stylized Brand Logo Typography ("Renamr.") */
+.brand-title {
+  font-family: var(--font-display);
+  letter-spacing: var(--letter-spacing-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--color-text-main);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+  user-select: none;
+  transition: var(--transition-fast);
+}
+
+.brand-dot {
+  color: var(--color-accent-primary);
+  display: inline-block;
+  font-family: var(--font-display);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
+}
+
+.brand-title:hover .brand-dot {
+  transform: translateY(-2px) scale(1.2);
+}
+
+/* Tracking / Letter Spacing Utilities */
+.tracking-display {
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.tracking-tight {
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.tracking-normal {
+  letter-spacing: var(--letter-spacing-normal);
+}

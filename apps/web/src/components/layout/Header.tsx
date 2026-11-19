@@ -8,7 +8,9 @@ export interface HeaderProps {
 export function Header({ email, onLogout }: HeaderProps) {
   return (
     <header className="header">
-      <div className="brand">Image Auto-Renamer</div>
+      <div className="brand brand-title" data-testid="brand-logo">
+        Renamr<span className="brand-dot">.</span>
+      </div>
       <div className="header-actions">
         {email ? (
           <>
