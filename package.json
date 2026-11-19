@@ -1,0 +1,22 @@
+{
+  "name": "aws-image-renamer-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AWS Image Renamer - Serverless Monorepo Workspace",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage -w apps/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "sam:validate": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; sam validate --lint -t template.yaml\"",
+    "sam:build": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; sam build --build-in-source --beta-features\"",
+    "sam:deploy": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; $env:AWS_PROFILE = 'image-app-dev'; sam deploy\""
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

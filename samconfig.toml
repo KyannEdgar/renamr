@@ -5,6 +5,7 @@ stack_name = "image-renamer-dev"
 resolve_s3 = true
 s3_prefix = "image-renamer-dev"
 region = "ap-southeast-1"
+profile = "image-app-dev"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
 parameter_overrides = "Stage=\"dev\""

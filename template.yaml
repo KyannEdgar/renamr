@@ -20,7 +20,7 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: nodejs24.x
+    Runtime: nodejs22.x
     Architectures:
       - arm64
     Timeout: 30
@@ -116,7 +116,10 @@ Resources:
             AllowedOrigins:
               - !Ref AllowedOrigin
             AllowedHeaders:
-              - "*"
+              - "Content-Type"
+              - "x-amz-*"
+              - "x-amz-date"
+              - "authorization"
             MaxAge: 600
       LifecycleConfiguration:
         Rules:
@@ -161,6 +164,15 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - GET
+            AllowedOrigins:
+              - !Ref AllowedOrigin
+            AllowedHeaders:
+              - "*"
+            MaxAge: 600
 
   OutputBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -193,11 +205,11 @@ Resources:
         - email
       Policies:
         PasswordPolicy:
-          MinimumLength: 8
+          MinimumLength: 12
           RequireLowercase: true
           RequireUppercase: true
           RequireNumbers: true
-          RequireSymbols: false
+          RequireSymbols: true
       Schema:
         - Name: email
           Required: true
@@ -264,6 +276,7 @@ Resources:
         AllowMethods:
           - GET
           - POST
+          - DELETE
           - OPTIONS
         AllowHeaders:
           - Authorization
@@ -296,7 +309,7 @@ Resources:
     DependsOn: ImageProcessorLogGroup
     Properties:
       FunctionName: !Sub "image-renamer-processor-${Stage}"
-      CodeUri: backend/
+      CodeUri: apps/api/
       Handler: index.handler
       Environment:
         Variables:
@@ -341,7 +354,7 @@ Resources:
       BuildMethod: esbuild
       BuildProperties:
         Minify: true
-        Target: node24
+        Target: node22
         Sourcemap: true
         EntryPoints:
           - src/processor/index.ts
@@ -357,7 +370,7 @@ Resources:
     DependsOn: UploadUrlLogGroup
     Properties:
       FunctionName: !Sub "image-renamer-upload-url-${Stage}"
-      CodeUri: backend/
+      CodeUri: apps/api/
       Handler: index.handler
       Environment:
         Variables:
@@ -387,7 +400,7 @@ Resources:
       BuildMethod: esbuild
       BuildProperties:
         Minify: true
-        Target: node24
+        Target: node22
         Sourcemap: true
         EntryPoints:
           - src/upload_url/index.ts
@@ -403,7 +416,7 @@ Resources:
     DependsOn: MetadataLogGroup
     Properties:
       FunctionName: !Sub "image-renamer-metadata-${Stage}"
-      CodeUri: backend/
+      CodeUri: apps/api/
       Handler: index.handler
       Environment:
         Variables:
@@ -417,11 +430,13 @@ Resources:
               Action:
                 - dynamodb:Query
                 - dynamodb:GetItem
+                - dynamodb:DeleteItem
               Resource: !GetAtt ImagesTable.Arn
             - Sid: ReadOutputBucket
               Effect: Allow
               Action:
                 - s3:GetObject
+                - s3:DeleteObject
               Resource: !Sub "${OutputBucket.Arn}/*"
       Events:
         ListImages:
@@ -436,11 +451,17 @@ Resources:
             ApiId: !Ref ImagesHttpApi
             Path: /images/{imageId}
             Method: GET
+        DeleteImage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ImagesHttpApi
+            Path: /images/{imageId}
+            Method: DELETE
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
         Minify: true
-        Target: node24
+        Target: node22
         Sourcemap: true
         EntryPoints:
           - src/metadata/index.ts
