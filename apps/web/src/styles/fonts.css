@@ -5,10 +5,10 @@
 @font-face {
   font-family: "Coolvetica";
   src:
+    local("Coolvetica Rg"),
     local("Coolvetica Regular"),
     local("Coolvetica"),
-    url("/fonts/Coolvetica-Regular.woff2") format("woff2"),
-    url("/fonts/Coolvetica-Regular.woff") format("woff");
+    url("/fonts/Coolvetica-Regular.otf") format("opentype");
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
