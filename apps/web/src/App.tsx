@@ -1,66 +1,56 @@
+import React, { useMemo } from "react";
+import { Redirect, Route, Router, Switch } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
-import { Banner } from "./components/common/Banner";
-import { Header } from "./components/layout/Header";
-import { Shell } from "./components/layout/Shell";
-import { AuthCard } from "./components/auth/AuthCard";
-import { LoginButtons } from "./components/auth/LoginButtons";
-import { Dropzone } from "./components/gallery/Dropzone";
-import { ImageGrid } from "./components/gallery/ImageGrid";
+import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { useAuth } from "./hooks/useAuth";
-import { useImages } from "./hooks/useImages";
-import { useUpload } from "./hooks/useUpload";
+import { AuthPage } from "./pages/AuthPage";
+import { CallbackPage } from "./pages/CallbackPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { LandingPage } from "./pages/LandingPage";
 
-function AppContent() {
-  const { session, isLoading, error: authError, login, logout } = useAuth();
-  const token = session?.idToken;
-  const {
-    images,
-    isLoading: imagesLoading,
-    error: imagesError,
-    fetchImages,
-    deleteImage,
-  } = useImages(token);
-  const { uploadFiles, uploading, error: uploadError } = useUpload(token, fetchImages);
-  const error = authError || uploadError || imagesError;
+export interface AppProps {
+  initialPath?: string;
+}
 
-  if (isLoading) {
-    return <Shell><AuthCard title="Signing in..." subtitle="Completing PKCE token exchange with Cognito." /></Shell>;
-  }
-
-  if (!session) {
-    return (
-      <Shell>
-        <Header />
-        <AuthCard title="Sign in" subtitle="Upload JPEG or PNG images to auto-generate descriptive filenames via Amazon Rekognition." error={error}>
-          <LoginButtons onLogin={login} />
-        </AuthCard>
-      </Shell>
-    );
-  }
-
+export function AppRoutes() {
   return (
-    <Shell>
-      <Header email={session.email} onLogout={logout} />
-      <Dropzone onFilesSelected={uploadFiles} isUploading={uploading} />
-      {error && <Banner message={error} variant="error" />}
-      <ImageGrid
-        items={images}
-        isLoading={imagesLoading}
-        onRefresh={fetchImages}
-        onDelete={deleteImage}
-      />
-    </Shell>
+    <Switch>
+      <Route path="/" component={LandingPage} />
+      <Route path="/auth" component={AuthPage} />
+      <Route path="/callback" component={CallbackPage} />
+      <Route path="/dashboard">
+        <ProtectedRoute>
+          <DashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route>
+        <Redirect to="/" />
+      </Route>
+    </Switch>
   );
 }
 
-export function App() {
-  return (
+export function App({ initialPath }: AppProps = {}) {
+  const memoryRouterHook = useMemo(() => {
+    if (!initialPath) return null;
+    return memoryLocation({ path: initialPath }).hook;
+  }, [initialPath]);
+
+  const appContent = (
     <ErrorBoundary>
       <ThemeProvider>
-        <AuthProvider><AppContent /></AuthProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
+
+  if (memoryRouterHook) {
+    return <Router hook={memoryRouterHook}>{appContent}</Router>;
+  }
+
+  return appContent;
 }
