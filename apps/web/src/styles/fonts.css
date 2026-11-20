@@ -2,21 +2,68 @@
    Typography: Display (Coolvetica) & Body (Plus Jakarta Sans / Inter)
    ========================================================================== */
 
+/* Coolvetica Regular - 400 */
 @font-face {
   font-family: "Coolvetica";
   src:
+    local("Coolvetica Rg"),
     local("Coolvetica Regular"),
     local("Coolvetica"),
-    url("/fonts/Coolvetica-Regular.woff2") format("woff2"),
-    url("/fonts/Coolvetica-Regular.woff") format("woff");
-  font-weight: 400 700;
+    local("CoolveticaRg-Regular"),
+    url("/fonts/Coolvetica-Regular.woff") format("woff"),
+    url("/fonts/Coolvetica-Regular.otf") format("opentype");
+  font-weight: 400;
   font-style: normal;
+  font-display: swap;
+}
+
+/* Coolvetica Medium / Semibold - 500 & 600 */
+@font-face {
+  font-family: "Coolvetica";
+  src:
+    local("Coolvetica Rg"),
+    local("Coolvetica Regular"),
+    local("Coolvetica"),
+    local("CoolveticaRg-Regular"),
+    url("/fonts/Coolvetica-Regular.woff") format("woff"),
+    url("/fonts/Coolvetica-Regular.otf") format("opentype");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Coolvetica Bold - 700 & 800 */
+@font-face {
+  font-family: "Coolvetica";
+  src:
+    local("Coolvetica Rg"),
+    local("Coolvetica Regular"),
+    local("Coolvetica"),
+    local("CoolveticaRg-Regular"),
+    url("/fonts/Coolvetica-Regular.woff") format("woff"),
+    url("/fonts/Coolvetica-Regular.otf") format("opentype");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Coolvetica Italic */
+@font-face {
+  font-family: "Coolvetica";
+  src:
+    local("Coolvetica Rg It"),
+    local("Coolvetica Italic"),
+    local("CoolveticaRg-Italic"),
+    url("/fonts/Coolvetica-Italic.woff") format("woff"),
+    url("/fonts/Coolvetica-Italic.otf") format("opentype");
+  font-weight: 400 800;
+  font-style: italic;
   font-display: swap;
 }
 
 /* Display & Headline Classes */
 .font-display {
-  font-family: var(--font-display);
+  font-family: var(--font-display) !important;
   letter-spacing: var(--letter-spacing-display);
 }
 
@@ -29,8 +76,9 @@
 }
 
 /* Stylized Brand Logo Typography ("Renamr.") */
+.brand,
 .brand-title {
-  font-family: var(--font-display);
+  font-family: var(--font-display) !important;
   letter-spacing: var(--letter-spacing-display);
   font-weight: 700;
   font-size: 1.25rem;
@@ -45,17 +93,18 @@
 .brand-dot {
   color: var(--color-accent-primary);
   display: inline-block;
-  font-family: var(--font-display);
+  font-family: var(--font-display) !important;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
 }
 
+.brand:hover .brand-dot,
 .brand-title:hover .brand-dot {
   transform: translateY(-2px) scale(1.2);
 }
 
 /* Tracking / Letter Spacing Utilities */
 .tracking-display {
-  letter-spacing: var(--letter-spacing-display);
+  letter-spacing: var(--letter-spacing-display) !important;
 }
 
 .tracking-tight {

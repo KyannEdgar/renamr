@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { AlertTriangle } from "lucide-react";
 
 export interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -82,11 +83,10 @@ export function DeleteConfirmModal({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "1.2rem",
               flexShrink: 0,
             }}
           >
-            ⚠️
+            <AlertTriangle className="w-5 h-5 text-red-500" />
           </div>
           <div>
             <h2

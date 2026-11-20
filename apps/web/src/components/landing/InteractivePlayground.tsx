@@ -1,5 +1,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import {
+  Dog,
+  Mountain,
+  Coffee,
+  Monitor,
+  Upload,
+  Copy,
+  Check,
+  Sparkles,
+  Scan,
+  CheckCircle2,
+  ArrowRight,
+} from "lucide-react";
+import { Card } from "../ui/card";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
 
 interface PlaygroundLabel {
   name: string;
@@ -7,24 +23,35 @@ interface PlaygroundLabel {
   active: boolean;
 }
 
+interface BoundingBox {
+  top: string;
+  left: string;
+  width: string;
+  height: string;
+  label: string;
+  confidence: number;
+}
+
 interface PlaygroundPreset {
   id: string;
   title: string;
-  icon: string;
+  icon: React.ComponentType<{ className?: string }>;
   originalName: string;
+  imageUrl: string;
   labels: Array<{ name: string; confidence: number }>;
-  mockColor: string;
   dimensions: string;
+  box: BoundingBox;
 }
 
 const PRESETS: PlaygroundPreset[] = [
   {
     id: "dog",
     title: "Golden Retriever",
-    icon: "🐕",
+    icon: Dog,
     originalName: "IMG_20261119_1402.jpg",
+    imageUrl:
+      "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80",
     dimensions: "4032 × 3024 px",
-    mockColor: "#d97706",
     labels: [
       { name: "Golden Retriever", confidence: 99.4 },
       { name: "Dog", confidence: 98.7 },
@@ -32,14 +59,23 @@ const PRESETS: PlaygroundPreset[] = [
       { name: "Park", confidence: 91.8 },
       { name: "Grass", confidence: 86.4 },
     ],
+    box: {
+      top: "18%",
+      left: "26%",
+      width: "48%",
+      height: "65%",
+      label: "Golden Retriever",
+      confidence: 99,
+    },
   },
   {
     id: "mountain",
     title: "Mountain Summit",
-    icon: "🏔️",
+    icon: Mountain,
     originalName: "DSC_4819.png",
+    imageUrl:
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80",
     dimensions: "6000 × 4000 px",
-    mockColor: "#0284c7",
     labels: [
       { name: "Mountain", confidence: 99.5 },
       { name: "Summit", confidence: 97.9 },
@@ -47,14 +83,23 @@ const PRESETS: PlaygroundPreset[] = [
       { name: "Landscape", confidence: 91.6 },
       { name: "Alps", confidence: 87.1 },
     ],
+    box: {
+      top: "16%",
+      left: "20%",
+      width: "60%",
+      height: "50%",
+      label: "Mountain Summit",
+      confidence: 100,
+    },
   },
   {
     id: "coffee",
     title: "Coffee Espresso",
-    icon: "☕",
+    icon: Coffee,
     originalName: "PXL_20261119_0823.jpg",
+    imageUrl:
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80",
     dimensions: "3840 × 2160 px",
-    mockColor: "#854d0e",
     labels: [
       { name: "Coffee Cup", confidence: 99.1 },
       { name: "Espresso", confidence: 96.8 },
@@ -62,14 +107,23 @@ const PRESETS: PlaygroundPreset[] = [
       { name: "Table", confidence: 89.2 },
       { name: "Morning", confidence: 84.0 },
     ],
+    box: {
+      top: "25%",
+      left: "28%",
+      width: "44%",
+      height: "54%",
+      label: "Coffee Cup",
+      confidence: 99,
+    },
   },
   {
     id: "workspace",
     title: "Modern Workspace",
-    icon: "💻",
+    icon: Monitor,
     originalName: "Screenshot_20261118_analytics.png",
+    imageUrl:
+      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
     dimensions: "2560 × 1440 px",
-    mockColor: "#4f46e5",
     labels: [
       { name: "Dashboard", confidence: 98.8 },
       { name: "Analytics", confidence: 96.5 },
@@ -77,6 +131,14 @@ const PRESETS: PlaygroundPreset[] = [
       { name: "Chart", confidence: 88.7 },
       { name: "Software", confidence: 85.3 },
     ],
+    box: {
+      top: "15%",
+      left: "18%",
+      width: "64%",
+      height: "58%",
+      label: "Dashboard",
+      confidence: 99,
+    },
   },
 ];
 
@@ -92,7 +154,6 @@ function buildKebabSlug(labels: PlaygroundLabel[], ext = "jpg"): string {
         .replace(/^-+|-+$/g, "")
     )
     .join("-")
-    // Deduplicate duplicate tokens like golden-retriever-retriever
     .split("-")
     .filter((token, idx, arr) => arr.indexOf(token) === idx)
     .join("-");
@@ -111,6 +172,8 @@ export function InteractivePlayground() {
   const [copied, setCopied] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const activePreset = PRESETS.find((p) => p.id === selectedPresetId);
 
   // Switch preset
   const selectPreset = (preset: PlaygroundPreset) => {
@@ -144,14 +207,12 @@ export function InteractivePlayground() {
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
 
-    // Measure dimensions via Image
     const img = new Image();
     img.onload = () => {
       setDimensions(`${img.naturalWidth} × ${img.naturalHeight} px`);
     };
     img.src = url;
 
-    // Generate intelligent simulated Rekognition labels from filename or heuristics
     const baseName = file.name.substring(0, file.name.lastIndexOf(".")) || file.name;
     const tokens = baseName
       .replace(/[_-]+/g, " ")
@@ -159,8 +220,16 @@ export function InteractivePlayground() {
       .filter((t) => t.length > 2 && !/^\d+$/.test(t));
 
     const simulated: PlaygroundLabel[] = [
-      { name: tokens[0] ? tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1) : "Subject", confidence: 99.1, active: true },
-      { name: tokens[1] ? tokens[1].charAt(0).toUpperCase() + tokens[1].slice(1) : "Photography", confidence: 96.4, active: true },
+      {
+        name: tokens[0] ? tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1) : "Subject",
+        confidence: 99.1,
+        active: true,
+      },
+      {
+        name: tokens[1] ? tokens[1].charAt(0).toUpperCase() + tokens[1].slice(1) : "Photography",
+        confidence: 96.4,
+        active: true,
+      },
       { name: "High Resolution", confidence: 94.0, active: true },
       { name: "Visual Asset", confidence: 89.5, active: false },
       { name: "Outdoor Scene", confidence: 85.2, active: false },
@@ -175,7 +244,6 @@ export function InteractivePlayground() {
     if (file) handleFileSelection(file);
   };
 
-  // Extract extension
   const ext = originalFilename.includes(".")
     ? originalFilename.split(".").pop()?.toLowerCase() || "jpg"
     : "jpg";
@@ -202,89 +270,39 @@ export function InteractivePlayground() {
     <section
       id="playground"
       data-testid="interactive-playground"
-      style={{
-        padding: "48px 0 64px",
-        borderTop: "1px solid var(--color-border-subtle)",
-      }}
+      className="py-12 sm:py-16 border-t border-black/5 dark:border-white/5"
     >
-      <div style={{ textAlign: "center", marginBottom: "32px" }}>
-        <div
-          style={{
-            display: "inline-block",
-            padding: "4px 12px",
-            borderRadius: "var(--radius-full)",
-            background: "var(--color-accent-subtle)",
-            color: "var(--color-accent-primary)",
-            fontSize: "0.8rem",
-            fontWeight: 600,
-            marginBottom: "12px",
-          }}
-        >
+      <div className="text-center mb-8">
+        <Badge variant="glow" className="mb-3 px-3 py-1">
+          <Sparkles className="w-3 h-3 mr-1 text-primary-neon" />
           No Sign-up Needed
-        </div>
-        <h2
-          className="font-display tracking-display"
-          style={{
-            fontSize: "clamp(1.75rem, 4vw, 2.5rem)",
-            fontWeight: 700,
-            margin: "0 0 12px",
-            color: "var(--color-text-main)",
-          }}
-        >
+        </Badge>
+        <h2 className="font-display tracking-display text-3xl sm:text-4xl font-bold mb-3 text-text">
           Interactive Rekognition Playground
         </h2>
-        <p
-          style={{
-            fontSize: "1rem",
-            color: "var(--color-text-muted)",
-            maxWidth: "600px",
-            margin: "0 auto",
-            lineHeight: 1.6,
-          }}
-        >
+        <p className="text-base text-muted max-w-xl mx-auto leading-relaxed">
           Test how Rekognition computer-vision detects labels and synthesizes clean filenames.
           Click any preset or drop your own image.
         </p>
       </div>
 
       {/* Preset Selector Buttons */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: "10px",
-          flexWrap: "wrap",
-          marginBottom: "24px",
-        }}
-      >
+      <div className="flex justify-center gap-2.5 flex-wrap mb-8">
         {PRESETS.map((p) => {
           const isActive = selectedPresetId === p.id;
+          const PresetIcon = p.icon;
           return (
             <button
               key={p.id}
               type="button"
               onClick={() => selectPreset(p)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "8px 14px",
-                borderRadius: "var(--radius-full)",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                border: isActive
-                  ? "1px solid var(--color-accent-primary)"
-                  : "1px solid var(--color-border-subtle)",
-                background: isActive
-                  ? "var(--color-accent-subtle)"
-                  : "var(--color-surface-card)",
-                color: isActive ? "var(--color-accent-primary)" : "var(--color-text-main)",
-                cursor: "pointer",
-                boxShadow: isActive ? "0 2px 6px rgba(153, 0, 17, 0.1)" : "none",
-                transition: "var(--transition-fast)",
-              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 select-none ${
+                isActive
+                  ? "bg-primary text-white shadow-[0_0_15px_rgba(153,0,17,0.35)] scale-105"
+                  : "bg-white/80 dark:bg-white/[0.04] text-text border border-black/5 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20"
+              }`}
             >
-              <span>{p.icon}</span>
+              <PresetIcon className="w-4 h-4 shrink-0" />
               <span>{p.title}</span>
             </button>
           );
@@ -293,30 +311,13 @@ export function InteractivePlayground() {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 14px",
-            borderRadius: "var(--radius-full)",
-            fontSize: "0.85rem",
-            fontWeight: 600,
-            border:
-              selectedPresetId === "custom"
-                ? "1px solid var(--color-accent-primary)"
-                : "1px dashed var(--color-border-hover)",
-            background:
-              selectedPresetId === "custom"
-                ? "var(--color-accent-subtle)"
-                : "var(--color-surface-card)",
-            color:
-              selectedPresetId === "custom"
-                ? "var(--color-accent-primary)"
-                : "var(--color-text-main)",
-            cursor: "pointer",
-          }}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all duration-200 ${
+            selectedPresetId === "custom"
+              ? "bg-primary text-white border-primary shadow-[0_0_15px_rgba(153,0,17,0.35)]"
+              : "bg-white/80 dark:bg-white/[0.04] text-text border-dashed border-black/20 dark:border-white/20 hover:border-primary"
+          }`}
         >
-          <span>📁</span>
+          <Upload className="w-4 h-4 shrink-0" />
           <span>Upload Custom Image</span>
         </button>
 
@@ -333,152 +334,117 @@ export function InteractivePlayground() {
       </div>
 
       {/* Main Interactive Card */}
-      <div
-        className="card"
+      <Card
+        variant="glass-elevated"
         onDragOver={(e) => {
           e.preventDefault();
           setIsDragOver(true);
         }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
-        style={{
-          maxWidth: "760px",
-          margin: "0 auto",
-          padding: "28px",
-          borderRadius: "var(--radius-md)",
-          boxShadow: "var(--shadow-card)",
-          background: "var(--color-surface-card)",
-          border: isDragOver
-            ? "2px dashed var(--color-accent-primary)"
-            : "1px solid var(--color-border-subtle)",
-          transition: "var(--transition-fast)",
-        }}
+        className={`max-w-3xl mx-auto p-6 sm:p-8 transition-all duration-300 ${
+          isDragOver ? "border-primary-neon ring-2 ring-primary-neon/30" : ""
+        }`}
       >
         {/* Top Info Bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-            paddingBottom: "16px",
-            borderBottom: "1px solid var(--color-border-subtle)",
-            marginBottom: "20px",
-          }}
-        >
+        <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-black/5 dark:border-white/10 mb-6">
           <div>
-            <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontWeight: 600 }}>
+            <div className="text-[11px] font-bold text-muted uppercase tracking-wider">
               ORIGINAL ASSET
             </div>
-            <div
-              className="font-mono"
-              style={{
-                fontSize: "0.95rem",
-                color: "var(--color-text-main)",
-                fontWeight: 600,
-                marginTop: "2px",
-              }}
-            >
+            <div className="font-mono text-sm sm:text-base font-semibold text-text mt-0.5">
               {originalFilename}
             </div>
           </div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontWeight: 600 }}>
+          <div className="text-right">
+            <div className="text-[11px] font-bold text-muted uppercase tracking-wider">
               RESOLUTION
             </div>
-            <div
-              className="font-mono"
-              style={{ fontSize: "0.85rem", color: "var(--color-text-muted)", marginTop: "2px" }}
-            >
+            <div className="font-mono text-xs sm:text-sm text-muted mt-0.5">
               {dimensions}
             </div>
           </div>
         </div>
 
-        {/* Custom Image Preview If Present */}
-        {previewUrl && (
+        {/* Real Photography with Computer-Vision Scanning & Bounding Box */}
+        <div className="relative mb-6 rounded-xl overflow-hidden bg-void/90 border border-black/10 dark:border-white/10 flex items-center justify-center max-h-[280px]">
+          {/* Laser scanning vertical sweep */}
           <div
-            style={{
-              textAlign: "center",
-              marginBottom: "20px",
-              padding: "12px",
-              background: "var(--color-bg-base)",
-              borderRadius: "var(--radius-sm)",
-            }}
-          >
-            <img
-              src={previewUrl}
-              alt="Uploaded Preview"
+            className="absolute left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary-neon to-transparent z-20 pointer-events-none animate-laser-scan shadow-[0_0_12px_rgba(230,0,26,0.8)]"
+            aria-hidden="true"
+          />
+
+          {/* Real Photo or Custom Image */}
+          <img
+            src={previewUrl || activePreset?.imageUrl || PRESETS[0]!.imageUrl}
+            alt={previewUrl ? "Uploaded Preview" : activePreset?.title || "Preset Image"}
+            className="w-full h-full object-cover max-h-[280px] select-none opacity-90"
+            crossOrigin="anonymous"
+          />
+
+          {/* Real-time Rekognition Bounding Box (when preset is active) */}
+          {!previewUrl && activePreset && (
+            <div
+              className="absolute z-10 border-2 border-primary-neon/80 rounded pointer-events-none shadow-[0_0_15px_rgba(230,0,26,0.4)]"
               style={{
-                maxHeight: "220px",
-                maxWidth: "100%",
-                borderRadius: "var(--radius-sm)",
-                objectFit: "contain",
+                top: activePreset.box.top,
+                left: activePreset.box.left,
+                width: activePreset.box.width,
+                height: activePreset.box.height,
               }}
-            />
+            >
+              {/* Corner brackets */}
+              <div className="absolute -top-1 -left-1 w-2.5 h-2.5 border-t-2 border-l-2 border-primary-neon" />
+              <div className="absolute -top-1 -right-1 w-2.5 h-2.5 border-t-2 border-r-2 border-primary-neon" />
+              <div className="absolute -bottom-1 -left-1 w-2.5 h-2.5 border-b-2 border-l-2 border-primary-neon" />
+              <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b-2 border-r-2 border-primary-neon" />
+
+              {/* Floating detection label pill */}
+              <div className="absolute -top-6 left-0 px-2 py-0.5 rounded bg-void/85 border border-primary-neon/40 text-[10px] font-mono text-primary-neon flex items-center gap-1 backdrop-blur-md whitespace-nowrap shadow-md">
+                <Scan className="w-2.5 h-2.5" />
+                <span>{activePreset.box.label}</span>
+                <span className="text-emerald-400 font-bold">{activePreset.box.confidence}%</span>
+              </div>
+            </div>
+          )}
+
+          {/* Live Scanner Badge in Top Corner */}
+          <div className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-void/80 border border-white/10 text-[11px] font-mono text-white/90 backdrop-blur-md flex items-center gap-1.5 shadow-lg">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Rekognition Active</span>
           </div>
-        )}
+        </div>
 
         {/* Rekognition Detected Labels Section */}
-        <div style={{ marginBottom: "24px" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: "10px",
-            }}
-          >
-            <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--color-text-main)" }}>
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div className="text-xs sm:text-sm font-bold text-text">
               Detected Labels &amp; Confidence Scores:
             </div>
-            <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+            <span className="text-xs text-muted">
               Click chip to toggle in filename
             </span>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <div className="flex flex-wrap gap-2">
             {labels.map((lbl) => (
               <button
                 key={lbl.name}
                 type="button"
                 onClick={() => toggleLabel(lbl.name)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "5px 12px",
-                  borderRadius: "var(--radius-full)",
-                  fontSize: "0.8rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  border: lbl.active
-                    ? "1px solid var(--color-accent-primary)"
-                    : "1px solid var(--color-border-subtle)",
-                  background: lbl.active
-                    ? "var(--color-accent-subtle)"
-                    : "var(--color-bg-base)",
-                  color: lbl.active
-                    ? "var(--color-accent-primary)"
-                    : "var(--color-text-muted)",
-                  transition: "var(--transition-fast)",
-                }}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all duration-200 select-none ${
+                  lbl.active
+                    ? "bg-primary/[0.12] dark:bg-primary/[0.18] border border-primary-neon text-primary-neon font-semibold shadow-[0_0_10px_rgba(230,0,26,0.15)]"
+                    : "bg-surface dark:bg-white/[0.03] border border-black/10 dark:border-white/10 text-muted opacity-60 hover:opacity-100"
+                }`}
               >
                 <span>{lbl.name}</span>
                 <span
-                  style={{
-                    fontSize: "0.72rem",
-                    padding: "1px 5px",
-                    borderRadius: "var(--radius-full)",
-                    background: lbl.active
-                      ? "var(--color-accent-primary)"
-                      : "var(--color-border-subtle)",
-                    color: lbl.active
-                      ? "var(--color-text-inverse)"
-                      : "var(--color-text-muted)",
-                    fontWeight: 700,
-                  }}
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    lbl.active
+                      ? "bg-primary-neon text-white"
+                      : "bg-black/5 dark:bg-white/10 text-muted"
+                  }`}
                 >
                   {lbl.confidence.toFixed(0)}%
                 </span>
@@ -488,81 +454,50 @@ export function InteractivePlayground() {
         </div>
 
         {/* Live Synthesized Filename Bar */}
-        <div
-          style={{
-            padding: "16px",
-            background: "var(--color-bg-base)",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--color-border-subtle)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <div style={{ flex: 1, minWidth: "240px" }}>
-            <div
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                color: "var(--color-accent-primary)",
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-                marginBottom: "4px",
-              }}
-            >
+        <div className="p-4 sm:p-5 rounded-xl bg-surface/70 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 flex items-center justify-between flex-wrap gap-4 mb-5">
+          <div className="flex-1 min-w-[240px]">
+            <div className="text-[11px] font-bold text-primary-neon uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
               Synthesized Kebab-Case Filename
             </div>
-            <div
-              className="font-mono"
-              style={{
-                fontSize: "1rem",
-                fontWeight: 700,
-                color: "var(--color-text-main)",
-                wordBreak: "break-all",
-              }}
-            >
+            <div className="font-mono text-sm sm:text-base font-bold text-text break-all select-all">
               {generatedSlug}
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
-            className="btn btn-primary"
+            variant={copied ? "default" : "glow"}
+            size="sm"
             onClick={copyToClipboard}
-            style={{ padding: "8px 16px", fontSize: "0.85rem" }}
+            className="rounded-full px-4 text-xs font-semibold"
           >
-            {copied ? "✓ Copied!" : "Copy Filename"}
-          </button>
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 mr-1 text-emerald-300" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5 mr-1" />
+                Copy Filename
+              </>
+            )}
+          </Button>
         </div>
 
         {/* CTA to Process at Scale */}
-        <div
-          style={{
-            marginTop: "20px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-            fontSize: "0.85rem",
-            color: "var(--color-text-muted)",
-          }}
-        >
+        <div className="flex items-center justify-between flex-wrap gap-3 text-xs sm:text-sm text-muted pt-2 border-t border-black/5 dark:border-white/5">
           <span>Need to rename hundreds of camera files at once?</span>
           <Link
             href="/auth"
-            style={{
-              color: "var(--color-accent-primary)",
-              fontWeight: 600,
-              textDecoration: "none",
-            }}
+            className="text-primary-neon font-semibold hover:underline inline-flex items-center gap-1"
           >
-            Process in Bulk on AWS &rarr;
+            <span>Process in Bulk on AWS</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

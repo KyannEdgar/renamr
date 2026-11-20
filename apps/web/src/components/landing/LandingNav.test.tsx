@@ -45,7 +45,8 @@ describe("LandingNav Component", () => {
 
     expect(screen.getByRole("link", { name: /playground/i })).toHaveAttribute("href", "#playground");
     expect(screen.getByRole("link", { name: /features/i })).toHaveAttribute("href", "#features");
-    expect(screen.getByRole("link", { name: /security/i })).toHaveAttribute("href", "#security");
+    expect(screen.getByRole("link", { name: /architecture/i })).toHaveAttribute("href", "#architecture");
+    expect(screen.queryByRole("link", { name: /^security$/i })).not.toBeInTheDocument();
   });
 
   it("renders 'Sign In' CTA leading to /auth when unauthenticated", () => {

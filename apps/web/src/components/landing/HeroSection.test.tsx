@@ -53,25 +53,13 @@ describe("HeroSection Component", () => {
     expect(loginMock).toHaveBeenCalledWith("Google");
   });
 
-  it("renders Before/After demonstration card with sample filenames and detected labels", () => {
+  it("renders flanking liquid glass metric cards and scroll prompt", () => {
     renderHeroWithAuth();
 
-    const demoCard = screen.getByTestId("before-after-demo");
-    expect(demoCard).toBeInTheDocument();
-
-    expect(screen.getByText("IMG_9482.jpg")).toBeInTheDocument();
-    expect(screen.getByText("golden-retriever-playing-fetch.jpg")).toBeInTheDocument();
-    expect(screen.getByText("DSC_0021.png")).toBeInTheDocument();
-
-    // Default sample (sample-1) displays its detected labels
-    expect(screen.getByText("Detected Labels:")).toBeInTheDocument();
-    expect(screen.getByText(/Golden Retriever/i)).toBeInTheDocument();
-
-    // Click sample-2
-    const mountainRow = screen.getByText("mountain-summit-sunset-landscape.png");
-    fireEvent.click(mountainRow);
-
-    expect(screen.getByText("Mountain")).toBeInTheDocument();
-    expect(screen.getByText("Summit")).toBeInTheDocument();
+    expect(screen.getByText("Detection Engine")).toBeInTheDocument();
+    expect(screen.getByText("99.4% Confidence")).toBeInTheDocument();
+    expect(screen.getByText("Processing Speed")).toBeInTheDocument();
+    expect(screen.getByText("120ms Latency")).toBeInTheDocument();
+    expect(screen.getByText(/scroll to experience/i)).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertCircle, AlertTriangle, Info, CheckCircle, X } from "lucide-react";
 
 export type BannerVariant = "error" | "warning" | "info" | "success";
 
@@ -23,10 +24,10 @@ export function Banner({ message, variant = "error", onDismiss }: BannerProps) {
       className={`banner banner-${variant}`}
     >
       <div className="banner-icon" aria-hidden="true">
-        {variant === "error" && "⚠️"}
-        {variant === "warning" && "⚡"}
-        {variant === "info" && "ℹ️"}
-        {variant === "success" && "✓"}
+        {variant === "error" && <AlertCircle className="w-4 h-4" />}
+        {variant === "warning" && <AlertTriangle className="w-4 h-4" />}
+        {variant === "info" && <Info className="w-4 h-4" />}
+        {variant === "success" && <CheckCircle className="w-4 h-4" />}
       </div>
       <div className="banner-content">
         <p className="banner-message">{message}</p>
@@ -38,7 +39,7 @@ export function Banner({ message, variant = "error", onDismiss }: BannerProps) {
           aria-label="Dismiss alert notification"
           onClick={onDismiss}
         >
-          ✕
+          <X className="w-3.5 h-3.5" />
         </button>
       )}
     </aside>
