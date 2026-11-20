@@ -1,4 +1,5 @@
 import React from "react";
+import { Search, X } from "lucide-react";
 
 export interface ControlBarProps {
   searchTerm: string;
@@ -122,12 +123,13 @@ export function ControlBar({
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--color-text-muted)",
-              fontSize: "0.9rem",
               pointerEvents: "none",
+              display: "flex",
+              alignItems: "center",
             }}
             aria-hidden="true"
           >
-            🔍
+            <Search className="w-4 h-4" />
           </span>
           <input
             type="search"
@@ -164,10 +166,11 @@ export function ControlBar({
                 color: "var(--color-text-muted)",
                 cursor: "pointer",
                 padding: "4px 8px",
-                fontSize: "0.85rem",
+                display: "inline-flex",
+                alignItems: "center",
               }}
             >
-              ✕
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>

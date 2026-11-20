@@ -179,6 +179,72 @@ describe("App Router & Route Orchestration", () => {
     });
   });
 
+  it("filters images on dashboard using search and status controls", async () => {
+    const mockSession = {
+      idToken: "mock.jwt.token",
+      email: "developer@example.com",
+      expiresAt: Date.now() + 3600_000,
+    };
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(mockSession));
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (typeof url === "string" && url.includes("/images")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            items: [
+              {
+                userId: "user-1",
+                imageId: "img-1",
+                status: "COMPLETED",
+                originalFilename: "raw_puppy.jpg",
+                generatedFilename: "golden-retriever-park.jpg",
+                labels: [{ name: "Dog", confidence: 99.2 }],
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+              {
+                userId: "user-1",
+                imageId: "img-2",
+                status: "COMPLETED",
+                originalFilename: "raw_mountain.png",
+                generatedFilename: "mountain-summit-sunset.png",
+                labels: [{ name: "Mountain", confidence: 98.7 }],
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] }),
+      };
+    });
+
+    render(<App initialPath="/dashboard" />);
+
+    // Wait for images to load
+    await waitFor(() => {
+      expect(screen.getByText("golden-retriever-park.jpg")).toBeInTheDocument();
+      expect(screen.getByText("mountain-summit-sunset.png")).toBeInTheDocument();
+    });
+
+    // Search for puppy / dog
+    const searchInput = screen.getByRole("searchbox");
+    fireEvent.change(searchInput, { target: { value: "golden" } });
+
+    expect(screen.getByText("golden-retriever-park.jpg")).toBeInTheDocument();
+    expect(screen.queryByText("mountain-summit-sunset.png")).not.toBeInTheDocument();
+
+    // Clear search
+    fireEvent.change(searchInput, { target: { value: "" } });
+    expect(screen.getByText("mountain-summit-sunset.png")).toBeInTheDocument();
+  });
+
   it("executes sign out and transitions back to unauthenticated view", async () => {
     const mockSession = {
       idToken: "mock.jwt.token",

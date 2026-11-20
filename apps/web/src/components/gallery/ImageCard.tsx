@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Copy, Check } from "lucide-react";
 import type { ImageItem } from "../../types";
 import { sanitizeDownloadFilename, sanitizeUrl } from "../../utils/sanitize";
 import { formatConfidence } from "../../utils/formatters";
@@ -119,14 +120,13 @@ export function ImageCard({ item, onRefresh, onDelete }: ImageCardProps) {
                     border: "none",
                     cursor: "pointer",
                     padding: "2px 4px",
-                    fontSize: "0.82rem",
                     color: copied ? "var(--color-status-success-text)" : "var(--color-text-muted)",
                     display: "inline-flex",
                     alignItems: "center",
                     transition: "var(--transition-fast)",
                   }}
                 >
-                  {copied ? "✓" : "📋"}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
 
