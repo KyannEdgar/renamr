@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Trash2, X } from "lucide-react";
 
 export interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -43,106 +43,65 @@ export function DeleteConfirmModal({
       aria-modal="true"
       aria-labelledby="delete-dialog-title"
       aria-describedby="delete-dialog-desc"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 1000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "rgba(26, 24, 24, 0.45)",
-        backdropFilter: "blur(4px)",
-        padding: "16px",
-      }}
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 backdrop-blur-md bg-black/60"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
           onClose();
         }
       }}
     >
-      <div
-        className="card"
-        style={{
-          maxWidth: "440px",
-          width: "100%",
-          padding: "24px",
-          borderRadius: "var(--radius-md)",
-          boxShadow: "var(--shadow-float)",
-          background: "var(--color-surface-card)",
-          border: "1px solid var(--color-border-subtle)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-          <div
-            style={{
-              width: "40px",
-              height: "40px",
-              borderRadius: "var(--radius-full)",
-              background: "var(--color-status-error-bg)",
-              color: "var(--color-status-error-text)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <AlertTriangle className="w-5 h-5 text-red-500" />
-          </div>
-          <div>
+      <div className="w-full max-w-sm backdrop-blur-2xl bg-white/90 dark:bg-[#0c0c10]/95 border border-black/10 dark:border-white/10 shadow-[0_16px_48px_0_rgba(0,0,0,0.6)] rounded-3xl p-7 relative">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+            </div>
             <h2
               id="delete-dialog-title"
-              style={{
-                margin: 0,
-                fontSize: "1.2rem",
-                fontWeight: 700,
-                color: "var(--color-text-main)",
-              }}
+              className="font-display tracking-display text-xl font-bold text-text m-0"
             >
-              Delete Image
+              Delete Image?
             </h2>
-            <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-              Permanent Removal
-            </div>
           </div>
+
+          <button
+            type="button"
+            aria-label="Close dialog"
+            onClick={onClose}
+            disabled={isDeleting}
+            className="p-1.5 rounded-lg text-muted hover:text-text hover:bg-black/5 dark:hover:bg-white/10 transition-all duration-200 cursor-pointer disabled:opacity-50"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        <p
-          id="delete-dialog-desc"
-          style={{
-            margin: "0 0 20px",
-            fontSize: "0.9rem",
-            color: "var(--color-text-main)",
-            lineHeight: 1.5,
-          }}
-        >
+        {/* Description */}
+        <p id="delete-dialog-desc" className="text-sm text-muted leading-relaxed mb-6">
           Are you sure you want to permanently delete{" "}
-          <strong style={{ wordBreak: "break-all" }}>&ldquo;{filename}&rdquo;</strong>? This will
-          remove the asset from Amazon S3 and its metadata from DynamoDB. This action cannot be
-          undone.
+          <strong className="text-text font-semibold break-all">{filename}</strong>?
+          This action will purge the asset from AWS S3 and DynamoDB and cannot be undone.
         </p>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-3">
           <button
             ref={cancelBtnRef}
             type="button"
-            className="btn"
             onClick={onClose}
             disabled={isDeleting}
+            className="px-5 py-2.5 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-text font-medium text-sm transition-all duration-200 cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
-            className="btn btn-danger"
-            onClick={() => void onConfirm()}
+            onClick={onConfirm}
             disabled={isDeleting}
-            style={{
-              background: "var(--color-accent-primary)",
-              color: "var(--color-text-inverse)",
-              borderColor: "var(--color-accent-primary)",
-            }}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-primary-neon text-white font-medium text-sm shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:hover:scale-100"
           >
-            {isDeleting ? "Deleting..." : "Delete Image"}
+            <Trash2 className="w-4 h-4" />
+            <span>{isDeleting ? "Deleting..." : "Delete Image"}</span>
           </button>
         </div>
       </div>

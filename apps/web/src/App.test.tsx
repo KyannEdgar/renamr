@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { SESSION_KEY } from "./services/auth";
@@ -427,6 +427,15 @@ describe("App Router & Route Orchestration", () => {
 
     const signOutBtn = screen.getByRole("button", { name: /sign out/i });
     fireEvent.click(signOutBtn);
+
+    // Confirmation modal appears before signing out
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /sign out of renamr/i })).toBeInTheDocument();
+
+    // Confirm sign out in modal
+    const dialog = screen.getByRole("dialog");
+    const confirmBtn = within(dialog).getByRole("button", { name: /^sign out$/i });
+    fireEvent.click(confirmBtn);
 
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
     await waitFor(() => {
