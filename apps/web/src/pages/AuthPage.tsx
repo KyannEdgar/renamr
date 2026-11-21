@@ -1,36 +1,43 @@
 import React, { useEffect, useState } from "react";
-import { Link, Redirect } from "wouter";
-import { ArrowLeft, Mail, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { Link, Redirect, useLocation } from "wouter";
+import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import { AuthCard } from "../components/auth/AuthCard";
 import { PasswordInput } from "../components/auth/PasswordInput";
 import { PasswordStrengthMeter } from "../components/auth/PasswordStrengthMeter";
 import { VerificationModal } from "../components/auth/VerificationModal";
+import { ForgotPasswordModal } from "../components/auth/ForgotPasswordModal";
 import { ThemeToggle } from "../components/common/ThemeToggle";
 import { useAuth } from "../hooks/useAuth";
 
 export function AuthPage() {
   const {
     session,
-    isLoading,
     error: authContextError,
     login,
     loginWithPassword,
     registerWithPassword,
     confirmSignUpCode,
     resendConfirmation,
+    forgotPassword,
+    confirmForgotPassword,
     clearError,
   } = useAuth();
+  const [, setLocation] = useLocation();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Verification modal state
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
   const [pendingPassword, setPendingPassword] = useState("");
+
+  // Forgot password modal state
+  const [showForgotModal, setShowForgotModal] = useState(false);
 
   // Interactive mouse tracking for background depth
   const [mousePos, setMousePos] = useState<{ x: number; y: number }>({
@@ -52,21 +59,6 @@ export function AuthPage() {
     };
   }, []);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-porcelain dark:bg-[#08080a] text-text transition-colors duration-500">
-        <AuthCard
-          title="Signing in..."
-          subtitle="Completing PKCE token exchange with Cognito."
-        >
-          <div className="flex justify-center py-6">
-            <Loader2 className="w-6 h-6 text-primary-neon animate-spin" />
-          </div>
-        </AuthCard>
-      </div>
-    );
-  }
-
   if (session) {
     return <Redirect to="/dashboard" replace />;
   }
@@ -74,12 +66,14 @@ export function AuthPage() {
   const handleModeChange = (newMode: "signin" | "signup") => {
     setMode(newMode);
     setFormError(null);
+    setSuccessMessage(null);
     clearError();
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setSuccessMessage(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
@@ -94,6 +88,7 @@ export function AuthPage() {
     setIsSubmitting(true);
     try {
       await loginWithPassword(trimmedEmail, password);
+      setLocation("/dashboard");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to sign in.";
       setFormError(msg);
@@ -110,14 +105,19 @@ export function AuthPage() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setSuccessMessage(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setFormError("Please enter your email address.");
       return;
     }
-    if (password.length < 8) {
-      setFormError("Password must be at least 8 characters long.");
+    if (password.length < 12) {
+      setFormError("Password must be at least 12 characters long.");
+      return;
+    }
+    if (!/[^a-zA-Z0-9]/.test(password)) {
+      setFormError("Password must include at least one special symbol.");
       return;
     }
 
@@ -130,6 +130,7 @@ export function AuthPage() {
         setShowVerifyModal(true);
       } else {
         await loginWithPassword(trimmedEmail, password);
+        setLocation("/dashboard");
       }
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : "Failed to register account.");
@@ -140,17 +141,34 @@ export function AuthPage() {
 
   const handleConfirmCode = async (code: string) => {
     await confirmSignUpCode(pendingEmail, code);
-    setShowVerifyModal(false);
     if (pendingPassword) {
-      await loginWithPassword(pendingEmail, pendingPassword);
-    } else {
-      setMode("signin");
-      setEmail(pendingEmail);
+      try {
+        await loginWithPassword(pendingEmail, pendingPassword);
+        setShowVerifyModal(false);
+        setLocation("/dashboard");
+        return;
+      } catch {
+        // Auto-login fallback if session initiation is delayed
+      }
     }
+    setShowVerifyModal(false);
+    setMode("signin");
+    setEmail(pendingEmail);
+    setPassword("");
+    setSuccessMessage("Account confirmed successfully! Please sign in with your password.");
   };
 
   const handleResendCode = async () => {
     await resendConfirmation(pendingEmail);
+  };
+
+  const handleForgotSuccess = (resetEmail: string) => {
+    setShowForgotModal(false);
+    setMode("signin");
+    setEmail(resetEmail);
+    setPassword("");
+    setFormError(null);
+    setSuccessMessage("Password reset successfully! Please sign in with your new password.");
   };
 
   const error = formError || authContextError;
@@ -204,6 +222,7 @@ export function AuthPage() {
               : "Sign up to start auto-renaming your camera and project assets with AWS Rekognition."
           }
           error={error}
+          success={successMessage}
         >
           {/* Pill Tab Switcher */}
           <div
@@ -287,11 +306,31 @@ export function AuthPage() {
                 id="auth-password-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === "signup" ? "Create a strong password" : "Enter your password"}
+                placeholder={
+                  mode === "signup"
+                    ? "Create a strong password (12+ characters & symbol)"
+                    : "Enter your password"
+                }
                 disabled={isSubmitting}
                 required
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
               />
+              {mode === "signin" && (
+                <div className="flex justify-end mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setSuccessMessage(null);
+                      setShowForgotModal(true);
+                    }}
+                    className="text-xs font-medium text-muted hover:text-text dark:hover:text-white transition-colors duration-200 cursor-pointer p-0 bg-transparent border-none outline-none shadow-none"
+                    style={{ background: "transparent", border: "none", boxShadow: "none" }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
               {mode === "signup" && <PasswordStrengthMeter password={password} />}
             </div>
 
@@ -363,6 +402,16 @@ export function AuthPage() {
         onConfirm={handleConfirmCode}
         onResend={handleResendCode}
         onClose={() => setShowVerifyModal(false)}
+      />
+
+      {/* Forgot Password Modal */}
+      <ForgotPasswordModal
+        isOpen={showForgotModal}
+        initialEmail={email}
+        onRequestCode={forgotPassword}
+        onConfirmReset={confirmForgotPassword}
+        onClose={() => setShowForgotModal(false)}
+        onSuccess={handleForgotSuccess}
       />
     </div>
   );

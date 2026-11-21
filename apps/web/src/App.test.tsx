@@ -103,10 +103,180 @@ describe("App Router & Route Orchestration", () => {
     ).toBeInTheDocument();
 
     const passwordInput = screen.getByLabelText(/^password$/i);
-    fireEvent.change(passwordInput, { target: { value: "Test1234!" } });
+    fireEvent.change(passwordInput, { target: { value: "TestPass1234!" } });
 
     expect(screen.getByText("Password Strength")).toBeInTheDocument();
     expect(screen.getByText(/Strong/i)).toBeInTheDocument();
+  });
+
+  it("handles account creation flow requiring verification code and transitions to dashboard upon confirmation", async () => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = btoa(
+      JSON.stringify({
+        email: "newuser@example.com",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        sub: "user-new-456",
+      })
+    );
+    const mockIdToken = `${header}.${payload}.mock-signature`;
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const target = (init?.headers as Record<string, string>)?.[
+        "X-Amz-Target"
+      ];
+      if (typeof url === "string" && url.includes("cognito-idp")) {
+        if (target?.includes("SignUp")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              UserConfirmed: false,
+              UserSub: "user-new-456",
+              CodeDeliveryDetails: {
+                Destination: "n***@e***.com",
+                DeliveryMedium: "EMAIL",
+              },
+            }),
+          };
+        }
+        if (target?.includes("ConfirmSignUp")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({}),
+          };
+        }
+        if (target?.includes("InitiateAuth")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              AuthenticationResult: {
+                IdToken: mockIdToken,
+                AccessToken: "mock-access-token",
+                RefreshToken: "mock-refresh-token",
+                ExpiresIn: 3600,
+              },
+            }),
+          };
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] }),
+      };
+    });
+
+    render(<App initialPath="/auth" />);
+
+    // Switch to Create Account tab
+    const signUpTab = screen.getByRole("tab", { name: /create account/i });
+    fireEvent.click(signUpTab);
+
+    const emailInput = screen.getByLabelText(/email address/i);
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    const submitButton = screen.getByRole("button", { name: /^create account$/i });
+
+    fireEvent.change(emailInput, { target: { value: "newuser@example.com" } });
+    fireEvent.change(passwordInput, { target: { value: "StrongPass123!" } });
+    fireEvent.click(submitButton);
+
+    // Verification modal should appear
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText(/confirm email/i)).toBeInTheDocument();
+      expect(screen.getByText("newuser@example.com")).toBeInTheDocument();
+    });
+
+    // Enter verification code and submit
+    const codeInput = screen.getByLabelText(/verification code/i);
+    const verifyButton = screen.getByRole("button", { name: /verify & continue/i });
+
+    fireEvent.change(codeInput, { target: { value: "123456" } });
+    fireEvent.click(verifyButton);
+
+    // Transitions to dashboard and session is saved
+    await waitFor(() => {
+      expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
+      expect(screen.getByText("newuser@example.com")).toBeInTheDocument();
+    });
+  });
+
+  it("opens forgot password modal, sends reset code, confirms new password, and shows success message on sign in card", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const target = (init?.headers as Record<string, string>)?.[
+        "X-Amz-Target"
+      ];
+      if (typeof url === "string" && url.includes("cognito-idp")) {
+        if (target?.includes("ForgotPassword")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              CodeDeliveryDetails: {
+                Destination: "r***@e***.com",
+                DeliveryMedium: "EMAIL",
+              },
+            }),
+          };
+        }
+        if (target?.includes("ConfirmForgotPassword")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({}),
+          };
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] }),
+      };
+    });
+
+    render(<App initialPath="/auth" />);
+
+    // Click Forgot password? link
+    const forgotBtn = screen.getByRole("button", { name: /forgot password\?/i });
+    fireEvent.click(forgotBtn);
+
+    // Modal should be open
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /reset password/i })).toBeInTheDocument();
+    });
+
+    // Enter email and send code
+    const emailInput = screen.getByLabelText(/account email/i);
+    fireEvent.change(emailInput, { target: { value: "reset@example.com" } });
+
+    const sendCodeBtn = screen.getByRole("button", { name: /send reset code/i });
+    fireEvent.click(sendCodeBtn);
+
+    // Step 2: Set New Password
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /set new password/i })).toBeInTheDocument();
+    });
+
+    const codeInput = screen.getByLabelText(/verification code/i);
+    const newPasswordInput = screen.getByLabelText(/^new password$/i, { selector: "input" });
+    const resetBtn = screen.getByRole("button", { name: /reset password/i });
+
+    fireEvent.change(codeInput, { target: { value: "654321" } });
+    fireEvent.change(newPasswordInput, { target: { value: "NewSecurePass123!" } });
+
+    fireEvent.click(resetBtn);
+
+    // Modal closes and success banner appears on Sign In card
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/password reset successfully! please sign in with your new password\./i)
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText(/email address/i)).toHaveValue("reset@example.com");
+    });
   });
 
   it("submits email/password login and transitions to dashboard", async () => {

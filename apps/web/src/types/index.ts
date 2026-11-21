@@ -52,6 +52,12 @@ export interface AuthContextValue {
   registerWithPassword: (email: string, password: string) => Promise<SignUpResult>;
   confirmSignUpCode: (email: string, code: string) => Promise<void>;
   resendConfirmation: (email: string) => Promise<string>;
+  forgotPassword: (email: string) => Promise<string>;
+  confirmForgotPassword: (
+    email: string,
+    code: string,
+    newPassword: string
+  ) => Promise<void>;
   logout: () => void;
   refreshSession: () => Promise<AuthSession | null>;
   clearError: () => void;

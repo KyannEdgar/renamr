@@ -58,7 +58,7 @@ function mapCognitoError(type: string | undefined, rawMsg = ""): CognitoAuthErro
       break;
     case "InvalidPasswordException":
       friendlyMessage =
-        "Password must be at least 8 characters and include uppercase, lowercase, and numbers.";
+        "Password must be at least 12 characters and include uppercase, lowercase, numbers, and symbols.";
       break;
     case "CodeMismatchException":
       friendlyMessage = "Invalid verification code. Please check your email and try again.";
@@ -239,4 +239,62 @@ export async function resendSignUpCode(email: string): Promise<string> {
   });
 
   return response.CodeDeliveryDetails?.Destination ?? trimmedEmail;
+}
+
+interface ForgotPasswordResponse {
+  CodeDeliveryDetails?: {
+    Destination?: string;
+    DeliveryMedium?: string;
+    AttributeName?: string;
+  };
+}
+
+/**
+ * Initiates the password recovery flow by requesting a reset code from AWS Cognito.
+ */
+export async function forgotPassword(email: string): Promise<string> {
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail) {
+    throw new CognitoAuthError("InvalidInput", "Email is required to reset password.");
+  }
+
+  const response = await callCognitoIdp<ForgotPasswordResponse>("ForgotPassword", {
+    ClientId: env.cognitoClientId,
+    Username: trimmedEmail,
+  });
+
+  return response.CodeDeliveryDetails?.Destination ?? trimmedEmail;
+}
+
+/**
+ * Confirms password reset with verification code and new password in AWS Cognito.
+ */
+export async function confirmForgotPassword(
+  email: string,
+  code: string,
+  newPassword: string
+): Promise<void> {
+  const trimmedEmail = email.trim();
+  const trimmedCode = code.trim();
+
+  if (!trimmedEmail || !trimmedCode || !newPassword) {
+    throw new CognitoAuthError(
+      "InvalidInput",
+      "Email, verification code, and new password are required."
+    );
+  }
+
+  if (newPassword.length < 12) {
+    throw new CognitoAuthError(
+      "InvalidPasswordException",
+      "Password must be at least 12 characters and include uppercase, lowercase, numbers, and symbols."
+    );
+  }
+
+  await callCognitoIdp<Record<string, unknown>>("ConfirmForgotPassword", {
+    ClientId: env.cognitoClientId,
+    Username: trimmedEmail,
+    ConfirmationCode: trimmedCode,
+    Password: newPassword,
+  });
 }

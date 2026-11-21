@@ -217,7 +217,7 @@ export async function completeLoginFromCallback(): Promise<AuthSession | null> {
   saveSession(session);
   sessionStorage.removeItem(PKCE_VERIFIER_KEY);
   sessionStorage.removeItem(OAUTH_STATE_KEY);
-  window.history.replaceState({}, document.title, "/");
+  window.history.replaceState({}, document.title, "/dashboard");
 
   return session;
 }
