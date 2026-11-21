@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Banner } from "../common/Banner";
+import { X, ShieldCheck, KeyRound, RefreshCw, AlertCircle, CheckCircle, Info } from "lucide-react";
 
 export interface VerificationModalProps {
   isOpen: boolean;
@@ -77,68 +77,60 @@ export function VerificationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="verify-modal-title"
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(26, 24, 24, 0.45)",
-        backdropFilter: "blur(4px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: "16px",
-      }}
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 backdrop-blur-md bg-black/60"
     >
-      <div
-        className="card"
-        style={{
-          width: "100%",
-          maxWidth: "400px",
-          padding: "28px",
-          backgroundColor: "var(--color-surface-card)",
-          boxShadow: "var(--shadow-float)",
-          borderRadius: "var(--radius-md)",
-          border: "1px solid var(--color-border-subtle)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
-          <h2
-            id="verify-modal-title"
-            className="font-display tracking-display"
-            style={{ margin: 0, fontSize: "1.35rem", color: "var(--color-text-main)" }}
-          >
-            Confirm Email
-          </h2>
+      <div className="w-full max-w-sm backdrop-blur-2xl bg-white/80 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-3xl p-7 relative">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary-neon/20 flex items-center justify-center">
+              <KeyRound className="w-4 h-4 text-primary-neon" />
+            </div>
+            <h2
+              id="verify-modal-title"
+              className="font-display tracking-display text-xl font-bold text-text"
+            >
+              Confirm Email
+            </h2>
+          </div>
+
           <button
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            style={{
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "1.2rem",
-              color: "var(--color-text-muted)",
-              padding: "4px 8px",
-            }}
+            className="p-1.5 rounded-lg text-muted hover:text-text hover:bg-white/10 transition-all duration-200 cursor-pointer"
           >
-            &times;
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p style={{ margin: "0 0 16px", fontSize: "0.88rem", color: "var(--color-text-muted)", lineHeight: 1.5 }}>
+        <p className="text-sm text-muted leading-relaxed mb-5">
           We sent a 6-digit confirmation code to{" "}
-          <strong style={{ color: "var(--color-text-main)" }}>{email}</strong>. Enter it below to activate your account.
+          <strong className="text-text font-semibold">{email}</strong>. Enter it
+          below to activate your account.
         </p>
 
-        {error && <Banner message={error} variant="error" />}
-        {resendSuccess && <Banner message="A new verification code has been dispatched to your email." variant="info" />}
+        {/* Error */}
+        {error && (
+          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 backdrop-blur-md flex items-start gap-2" role="alert" aria-live="assertive" aria-atomic="true">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <p className="text-sm text-red-600 dark:text-red-300">{error}</p>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px", marginTop: "12px" }}>
+        {/* Resend Success */}
+        {resendSuccess && (
+          <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 backdrop-blur-md flex items-start gap-2" role="status" aria-live="polite" aria-atomic="true">
+            <Info className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <p className="text-sm text-emerald-600 dark:text-emerald-300">A new verification code has been dispatched to your email.</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
             <label
               htmlFor="verify-code-input"
-              style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, marginBottom: "6px", color: "var(--color-text-main)" }}
+              className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wider"
             >
               Verification Code
             </label>
@@ -151,51 +143,53 @@ export function VerificationModal({
               autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              placeholder="123456"
-              style={{
-                width: "100%",
-                padding: "12px 14px",
-                fontSize: "1.35rem",
-                letterSpacing: "0.25em",
-                textAlign: "center",
-                fontFamily: "var(--font-mono)",
-                borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--color-border-subtle)",
-                background: "var(--color-surface-card)",
-                color: "var(--color-text-main)",
-                boxSizing: "border-box",
-              }}
+              placeholder="000000"
+              className="w-full py-3.5 px-4 text-center text-2xl font-mono tracking-[0.3em] rounded-xl bg-white/[0.04] dark:bg-white/[0.03] border border-black/10 dark:border-white/10 text-text placeholder-black/20 dark:placeholder-white/20 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/60 transition-all duration-200"
             />
           </div>
 
           <button
             type="submit"
-            className="btn btn-primary"
             disabled={isSubmitting || code.length < 6}
-            style={{ width: "100%", padding: "10px", fontSize: "0.95rem" }}
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-primary-neon text-white font-medium text-sm shadow-[0_0_20px_rgba(153,0,17,0.4)] hover:shadow-[0_0_30px_rgba(230,0,26,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-[0_0_20px_rgba(153,0,17,0.4)] flex items-center justify-center gap-2 cursor-pointer"
           >
-            {isSubmitting ? "Verifying..." : "Verify & Continue"}
+            {isSubmitting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Verifying...</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-4 h-4" />
+                <span>Verify &amp; Continue</span>
+              </>
+            )}
           </button>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.82rem" }}>
-            <span style={{ color: "var(--color-text-muted)" }}>Didn't receive a code?</span>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted">Didn't receive a code?</span>
             <button
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: resendCooldown > 0 ? "var(--color-text-muted)" : "var(--color-accent-primary)",
-                cursor: resendCooldown > 0 ? "not-allowed" : "pointer",
-                fontWeight: 600,
-                padding: "4px",
-              }}
+              className={`font-semibold transition-colors duration-200 cursor-pointer ${
+                resendCooldown > 0
+                  ? "text-muted cursor-not-allowed"
+                  : "text-primary-neon hover:text-primary hover:underline"
+              }`}
             >
-              {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : "Resend code"}
+              {resendCooldown > 0
+                ? `Resend code (${resendCooldown}s)`
+                : "Resend code"}
             </button>
           </div>
         </form>
+
+        {/* Security Stamp */}
+        <div className="mt-5 pt-4 border-t border-black/5 dark:border-white/[0.06] flex items-center justify-center gap-1.5 text-muted">
+          <ShieldCheck className="w-3 h-3 text-emerald-400" />
+          <span className="text-[10px] font-medium">AWS Cognito Secure Verification</span>
+        </div>
       </div>
     </div>
   );

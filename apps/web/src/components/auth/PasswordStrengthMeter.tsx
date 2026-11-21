@@ -1,3 +1,5 @@
+import { Check, X, ShieldCheck } from "lucide-react";
+
 export interface PasswordStrengthMeterProps {
   password: string;
 }
@@ -9,13 +11,6 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
   const hasNumber = /[0-9]/.test(password);
 
   const criteriaMet = [hasMinLength, hasUppercase, hasLowercase, hasNumber].filter(Boolean).length;
-  const percentage = (criteriaMet / 4) * 100;
-
-  const getStrengthColor = () => {
-    if (criteriaMet <= 1) return "var(--color-status-error-text)";
-    if (criteriaMet === 2 || criteriaMet === 3) return "var(--color-status-warning-text)";
-    return "var(--color-status-success-text)";
-  };
 
   const getStrengthLabel = () => {
     if (!password) return "";
@@ -25,70 +20,78 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
     return "Strong (Meets AWS Cognito Requirements)";
   };
 
+  const segments = [
+    { active: criteriaMet >= 1 },
+    { active: criteriaMet >= 2 },
+    { active: criteriaMet >= 3 },
+    { active: criteriaMet >= 4 },
+  ];
+
+  const getSegmentColor = (index: number) => {
+    if (!segments[index]?.active) return "bg-white/10";
+    if (criteriaMet <= 1) return "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]";
+    if (criteriaMet === 2) return "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]";
+    if (criteriaMet === 3) return "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]";
+    return "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]";
+  };
+
+  const getLabelColor = () => {
+    if (criteriaMet <= 1) return "text-red-400";
+    if (criteriaMet === 2 || criteriaMet === 3) return "text-amber-400";
+    return "text-emerald-400";
+  };
+
   if (!password) return null;
 
+  const criteria = [
+    { met: hasMinLength, label: "8+ characters" },
+    { met: hasUppercase, label: "1 uppercase letter" },
+    { met: hasLowercase, label: "1 lowercase letter" },
+    { met: hasNumber, label: "1 number" },
+  ];
+
   return (
-    <div style={{ marginTop: "6px", fontSize: "0.78rem" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "4px",
-          color: getStrengthColor(),
-          fontWeight: 600,
-        }}
-      >
-        <span>Password Strength</span>
-        <span>{getStrengthLabel()}</span>
+    <div className="mt-3 space-y-2.5">
+      {/* Strength Bar & Label */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-muted">Password Strength</span>
+        <span className={`text-xs font-semibold ${getLabelColor()} inline-flex items-center gap-1`}>
+          {criteriaMet === 4 && <ShieldCheck className="w-3 h-3" />}
+          {getStrengthLabel()}
+        </span>
       </div>
 
-      {/* Progress Bar */}
-      <div
-        style={{
-          width: "100%",
-          height: "4px",
-          backgroundColor: "var(--color-border-subtle)",
-          borderRadius: "var(--radius-full)",
-          overflow: "hidden",
-          marginBottom: "8px",
-        }}
-      >
-        <div
-          style={{
-            width: `${percentage}%`,
-            height: "100%",
-            backgroundColor: getStrengthColor(),
-            transition: "width 0.25s ease, background-color 0.25s ease",
-          }}
-        />
+      {/* 4-Segment Glowing Bar */}
+      <div className="flex gap-1.5">
+        {segments.map((_, i) => (
+          <div
+            key={i}
+            className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${getSegmentColor(i)}`}
+          />
+        ))}
       </div>
 
       {/* Criteria Checklist */}
-      <ul
-        style={{
-          margin: 0,
-          paddingLeft: "16px",
-          color: "var(--color-text-muted)",
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: "2px 8px",
-          fontSize: "0.75rem",
-        }}
+      <div
+        className="gap-x-3 gap-y-1"
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}
       >
-        <li style={{ color: hasMinLength ? "var(--color-status-success-text)" : undefined }}>
-          8+ characters
-        </li>
-        <li style={{ color: hasUppercase ? "var(--color-status-success-text)" : undefined }}>
-          1 uppercase letter
-        </li>
-        <li style={{ color: hasLowercase ? "var(--color-status-success-text)" : undefined }}>
-          1 lowercase letter
-        </li>
-        <li style={{ color: hasNumber ? "var(--color-status-success-text)" : undefined }}>
-          1 number
-        </li>
-      </ul>
+        {criteria.map((item) => (
+          <div
+            key={item.label}
+            className={`flex items-center gap-1.5 text-[11px] transition-colors duration-200 ${
+              item.met ? "text-emerald-400" : "text-muted"
+            }`}
+          >
+            {item.met ? (
+              <Check className="w-3 h-3 shrink-0" />
+            ) : (
+              <X className="w-3 h-3 shrink-0 opacity-40" />
+            )}
+            <span>{item.label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
