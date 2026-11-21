@@ -39,7 +39,7 @@ export function ImageGrid({ items, isLoading = false, onRefresh, onDelete }: Ima
   }, [items, searchTerm, statusFilter]);
 
   return (
-    <section aria-labelledby="gallery-heading">
+    <section aria-labelledby="gallery-heading" className="w-full">
       <ControlBar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -52,32 +52,31 @@ export function ImageGrid({ items, isLoading = false, onRefresh, onDelete }: Ima
       />
 
       {isLoading ? (
-        <div className="grid" aria-busy="true" aria-label="Loading gallery images">
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          aria-busy="true"
+          aria-label="Loading gallery images"
+        >
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
         </div>
       ) : items.length === 0 ? (
-        <div className="empty" role="status">
+        <div
+          className="empty backdrop-blur-2xl bg-white/40 dark:bg-white/[0.02] border border-black/10 dark:border-white/10 rounded-2xl p-12 text-center text-muted"
+          role="status"
+        >
           No images uploaded yet.
         </div>
       ) : filteredItems.length === 0 ? (
         <div
-          className="empty"
+          className="empty backdrop-blur-2xl bg-white/40 dark:bg-white/[0.02] border border-black/10 dark:border-white/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3 text-muted"
           role="status"
-          style={{
-            padding: "36px 20px",
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "12px",
-          }}
         >
           <div>No images match your search filter &ldquo;{searchTerm}&rdquo;.</div>
           <button
             type="button"
-            className="btn"
+            className="btn px-4 py-2 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-text font-medium text-xs transition-colors cursor-pointer"
             onClick={() => {
               setSearchTerm("");
               setStatusFilter("ALL");
@@ -87,7 +86,7 @@ export function ImageGrid({ items, isLoading = false, onRefresh, onDelete }: Ima
           </button>
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredItems.map((item) => (
             <ImageCard
               key={item.imageId}
