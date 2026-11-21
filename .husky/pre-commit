@@ -1,0 +1,10 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh" 2>/dev/null || true
+
+# Only trigger if graphify is installed locally or in PATH
+if command -v graphify >/dev/null 2>&1; then
+  echo "==> [Graphify] Refreshing local code AST graph (--code-only)..."
+  graphify extract . --code-only || echo "Warning: Graphify extraction had warnings, continuing..."
+else
+  echo "==> [Graphify] CLI not detected in PATH; skipping local AST extraction."
+fi

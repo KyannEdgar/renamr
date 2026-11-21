@@ -12,11 +12,17 @@
     "test": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage -w apps/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "prepare": "husky",
+    "graphify": "graphify extract . --code-only",
+    "graphify:check": "graphify extract . --code-only --check || exit 0",
+    "graphify:serve": "graphify serve .graphify",
+    "graphify:clean": "node -e \"const fs = require('fs'); ['.graphify', 'graphify-out'].forEach(d => fs.existsSync(d) && fs.rmSync(d, {recursive: true, force: true})); fs.readdirSync('.').filter(f => f.endsWith('.graph.json') || f.endsWith('.graph.html')).forEach(f => fs.unlinkSync(f));\"",
     "sam:validate": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; sam validate --lint -t template.yaml\"",
     "sam:build": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; sam build --build-in-source --beta-features\"",
     "sam:deploy": "powershell -Command \"$env:APPDATA = $env:TEMP; $env:SAM_CLI_TELEMETRY = '0'; $env:AWS_PROFILE = 'image-app-dev'; sam deploy\""
   },
   "devDependencies": {
+    "husky": "^9.1.7",
     "typescript": "^5.8.2"
   }
 }
