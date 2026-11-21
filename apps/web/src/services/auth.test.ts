@@ -219,10 +219,14 @@ describe("auth service", () => {
         }),
       });
 
+      const replaceStateSpy = vi.spyOn(window.history, "replaceState");
+
       const session = await completeLoginFromCallback();
       expect(session).not.toBeNull();
       expect(session?.email).toBe("callback@example.com");
       expect(getStoredSession()?.email).toBe("callback@example.com");
+      expect(replaceStateSpy).toHaveBeenCalledWith({}, document.title, "/dashboard");
+      replaceStateSpy.mockRestore();
     });
   });
 

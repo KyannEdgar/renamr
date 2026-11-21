@@ -5,18 +5,25 @@ export interface PasswordStrengthMeterProps {
 }
 
 export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) {
-  const hasMinLength = password.length >= 8;
+  const hasMinLength = password.length >= 12;
   const hasUppercase = /[A-Z]/.test(password);
   const hasLowercase = /[a-z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
+  const hasSymbol = /[^a-zA-Z0-9]/.test(password);
 
-  const criteriaMet = [hasMinLength, hasUppercase, hasLowercase, hasNumber].filter(Boolean).length;
+  const criteriaMet = [
+    hasMinLength,
+    hasUppercase,
+    hasLowercase,
+    hasNumber,
+    hasSymbol,
+  ].filter(Boolean).length;
 
   const getStrengthLabel = () => {
     if (!password) return "";
-    if (criteriaMet <= 1) return "Weak";
-    if (criteriaMet === 2) return "Fair";
-    if (criteriaMet === 3) return "Good";
+    if (criteriaMet <= 2) return "Weak";
+    if (criteriaMet === 3) return "Fair";
+    if (criteriaMet === 4) return "Good";
     return "Strong (Meets AWS Cognito Requirements)";
   };
 
@@ -25,29 +32,31 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
     { active: criteriaMet >= 2 },
     { active: criteriaMet >= 3 },
     { active: criteriaMet >= 4 },
+    { active: criteriaMet >= 5 },
   ];
 
   const getSegmentColor = (index: number) => {
     if (!segments[index]?.active) return "bg-white/10";
-    if (criteriaMet <= 1) return "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]";
-    if (criteriaMet === 2) return "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]";
-    if (criteriaMet === 3) return "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]";
+    if (criteriaMet <= 2) return "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]";
+    if (criteriaMet === 3) return "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]";
+    if (criteriaMet === 4) return "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]";
     return "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]";
   };
 
   const getLabelColor = () => {
-    if (criteriaMet <= 1) return "text-red-400";
-    if (criteriaMet === 2 || criteriaMet === 3) return "text-amber-400";
+    if (criteriaMet <= 2) return "text-red-400";
+    if (criteriaMet === 3 || criteriaMet === 4) return "text-amber-400";
     return "text-emerald-400";
   };
 
   if (!password) return null;
 
   const criteria = [
-    { met: hasMinLength, label: "8+ characters" },
+    { met: hasMinLength, label: "12+ characters" },
     { met: hasUppercase, label: "1 uppercase letter" },
     { met: hasLowercase, label: "1 lowercase letter" },
     { met: hasNumber, label: "1 number" },
+    { met: hasSymbol, label: "1 special symbol" },
   ];
 
   return (
@@ -56,12 +65,12 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-muted">Password Strength</span>
         <span className={`text-xs font-semibold ${getLabelColor()} inline-flex items-center gap-1`}>
-          {criteriaMet === 4 && <ShieldCheck className="w-3 h-3" />}
+          {criteriaMet === 5 && <ShieldCheck className="w-3 h-3" />}
           {getStrengthLabel()}
         </span>
       </div>
 
-      {/* 4-Segment Glowing Bar */}
+      {/* 5-Segment Glowing Bar */}
       <div className="flex gap-1.5">
         {segments.map((_, i) => (
           <div

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "wouter";
+import { Redirect, useLocation } from "wouter";
 import { AuthCard } from "../components/auth/AuthCard";
 import { Shell } from "../components/layout/Shell";
 import { useAuth } from "../hooks/useAuth";
@@ -15,6 +15,14 @@ export function CallbackPage() {
       setLocation("/auth");
     }
   }, [session, isLoading, error, setLocation]);
+
+  if (session) {
+    return <Redirect to="/dashboard" replace />;
+  }
+
+  if (!isLoading && error) {
+    return <Redirect to="/auth" replace />;
+  }
 
   return (
     <Shell>

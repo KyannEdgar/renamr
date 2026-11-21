@@ -3,7 +3,9 @@ import { env } from "../config/env";
 import { SESSION_KEY } from "./auth";
 import {
   CognitoAuthError,
+  confirmForgotPassword,
   confirmUserSignUp,
+  forgotPassword,
   getCognitoIdpEndpoint,
   getCognitoRegion,
   registerWithEmailPassword,
@@ -184,7 +186,7 @@ describe("Cognito Direct Auth Service (cognitoAuth)", () => {
 
       await expect(
         registerWithEmailPassword("user@example.com", "short")
-      ).rejects.toThrowError("Password must be at least 8 characters");
+      ).rejects.toThrowError("Password must be at least 12 characters");
     });
   });
 
@@ -241,6 +243,81 @@ describe("Cognito Direct Auth Service (cognitoAuth)", () => {
 
       const dest = await resendSignUpCode("kian@example.com");
       expect(dest).toBe("k***@e***.com");
+    });
+  });
+
+  describe("forgotPassword & confirmForgotPassword", () => {
+    it("validates empty email before calling ForgotPassword", async () => {
+      await expect(forgotPassword("")).rejects.toThrow("Email is required to reset password.");
+    });
+
+    it("successfully calls ForgotPassword and returns delivery destination", async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          CodeDeliveryDetails: {
+            Destination: "r***@e***.com",
+            DeliveryMedium: "EMAIL",
+            AttributeName: "email",
+          },
+        }),
+      });
+
+      const dest = await forgotPassword("reset@example.com");
+      expect(dest).toBe("r***@e***.com");
+
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        "https://cognito-idp.ap-southeast-1.amazonaws.com/",
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            "X-Amz-Target": "AWSCognitoIdentityProviderService.ForgotPassword",
+          }),
+          body: JSON.stringify({
+            ClientId: env.cognitoClientId,
+            Username: "reset@example.com",
+          }),
+        })
+      );
+    });
+
+    it("validates empty inputs or short password before ConfirmForgotPassword", async () => {
+      await expect(confirmForgotPassword("", "123456", "NewPassword123!")).rejects.toThrow(
+        "Email, verification code, and new password are required."
+      );
+      await expect(confirmForgotPassword("reset@example.com", "", "NewPassword123!")).rejects.toThrow(
+        "Email, verification code, and new password are required."
+      );
+      await expect(confirmForgotPassword("reset@example.com", "123456", "short")).rejects.toThrow(
+        "Password must be at least 12 characters"
+      );
+    });
+
+    it("successfully calls ConfirmForgotPassword with code and new password", async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      });
+
+      await expect(
+        confirmForgotPassword("reset@example.com", "654321", "NewSecurePass123!")
+      ).resolves.toBeUndefined();
+
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        "https://cognito-idp.ap-southeast-1.amazonaws.com/",
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            "X-Amz-Target": "AWSCognitoIdentityProviderService.ConfirmForgotPassword",
+          }),
+          body: JSON.stringify({
+            ClientId: env.cognitoClientId,
+            Username: "reset@example.com",
+            ConfirmationCode: "654321",
+            Password: "NewSecurePass123!",
+          }),
+        })
+      );
     });
   });
 });

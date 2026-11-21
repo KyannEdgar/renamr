@@ -9,7 +9,9 @@ import {
   startLogin,
 } from "../services/auth";
 import {
+  confirmForgotPassword as cognitoConfirmForgotPassword,
   confirmUserSignUp,
+  forgotPassword as cognitoForgotPassword,
   registerWithEmailPassword,
   resendSignUpCode,
   signInWithEmailPassword,
@@ -110,6 +112,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const forgotPassword = useCallback(async (email: string): Promise<string> => {
+    setError(null);
+    try {
+      return await cognitoForgotPassword(email);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to request password reset";
+      setError(msg);
+      throw err;
+    }
+  }, []);
+
+  const confirmForgotPassword = useCallback(
+    async (email: string, code: string, newPassword: string): Promise<void> => {
+      setError(null);
+      try {
+        await cognitoConfirmForgotPassword(email, code, newPassword);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to reset password";
+        setError(msg);
+        throw err;
+      }
+    },
+    []
+  );
+
   // Handle PKCE callback exchange
   useEffect(() => {
     if (typeof window === "undefined" || window.location.pathname !== "/callback") {
@@ -126,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "Authentication failed");
         if (typeof window !== "undefined") {
-          window.history.replaceState({}, document.title, "/");
+          window.history.replaceState({}, document.title, "/auth");
         }
       })
       .finally(() => {
@@ -164,6 +191,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         registerWithPassword,
         confirmSignUpCode,
         resendConfirmation,
+        forgotPassword,
+        confirmForgotPassword,
         logout,
         refreshSession,
         clearError,

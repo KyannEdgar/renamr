@@ -15,6 +15,8 @@ function renderWithAuth(contextValue: Partial<AuthContextValue> = {}) {
     registerWithPassword: vi.fn(),
     confirmSignUpCode: vi.fn(),
     resendConfirmation: vi.fn(),
+    forgotPassword: vi.fn(),
+    confirmForgotPassword: vi.fn(),
     logout: vi.fn(),
     refreshSession: vi.fn(),
     clearError: vi.fn(),
