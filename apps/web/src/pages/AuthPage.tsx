@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Redirect } from "wouter";
+import { ArrowLeft, Mail, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { AuthCard } from "../components/auth/AuthCard";
 import { PasswordInput } from "../components/auth/PasswordInput";
 import { PasswordStrengthMeter } from "../components/auth/PasswordStrengthMeter";
 import { VerificationModal } from "../components/auth/VerificationModal";
-import { Header } from "../components/layout/Header";
-import { Shell } from "../components/layout/Shell";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import { useAuth } from "../hooks/useAuth";
 
 export function AuthPage() {
@@ -32,14 +32,38 @@ export function AuthPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [pendingPassword, setPendingPassword] = useState("");
 
+  // Interactive mouse tracking for background depth
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({
+    x: typeof window !== "undefined" ? window.innerWidth / 2 : 600,
+    y: typeof window !== "undefined" ? window.innerHeight / 2 : 400,
+  });
+
+  useEffect(() => {
+    let animationFrameId: number;
+    const handlePointerMove = (e: PointerEvent) => {
+      animationFrameId = requestAnimationFrame(() => {
+        setMousePos({ x: e.clientX, y: e.clientY });
+      });
+    };
+    window.addEventListener("pointermove", handlePointerMove);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
   if (isLoading) {
     return (
-      <Shell>
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-porcelain dark:bg-[#08080a] text-text transition-colors duration-500">
         <AuthCard
           title="Signing in..."
           subtitle="Completing PKCE token exchange with Cognito."
-        />
-      </Shell>
+        >
+          <div className="flex justify-center py-6">
+            <Loader2 className="w-6 h-6 text-primary-neon animate-spin" />
+          </div>
+        </AuthCard>
+      </div>
     );
   }
 
@@ -73,7 +97,6 @@ export function AuthPage() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to sign in.";
       setFormError(msg);
-      // If user is unconfirmed, prompt to verify code
       if (msg.includes("Account not verified") || msg.includes("UserNotConfirmedException")) {
         setPendingEmail(trimmedEmail);
         setPendingPassword(password);
@@ -106,7 +129,6 @@ export function AuthPage() {
         setPendingPassword(password);
         setShowVerifyModal(true);
       } else {
-        // If auto-confirmed by UserPool, sign in immediately
         await loginWithPassword(trimmedEmail, password);
       }
     } catch (err: unknown) {
@@ -119,7 +141,6 @@ export function AuthPage() {
   const handleConfirmCode = async (code: string) => {
     await confirmSignUpCode(pendingEmail, code);
     setShowVerifyModal(false);
-    // Auto sign in with saved password if available
     if (pendingPassword) {
       await loginWithPassword(pendingEmail, pendingPassword);
     } else {
@@ -135,214 +156,205 @@ export function AuthPage() {
   const error = formError || authContextError;
 
   return (
-    <Shell>
-      <Header />
+    <div className="min-h-screen w-full relative flex flex-col items-center justify-between overflow-hidden bg-porcelain dark:bg-[#08080a] text-text selection:bg-primary selection:text-white transition-colors duration-500">
+      {/* Interactive Cursor Spotlight */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300 opacity-50 dark:opacity-80"
+        style={{
+          background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(153, 0, 17, 0.10), transparent 75%)`,
+        }}
+        aria-hidden="true"
+      />
 
-      <AuthCard
-        title={mode === "signin" ? "Sign in" : "Create Account"}
-        subtitle={
-          mode === "signin"
-            ? "Upload JPEG or PNG images to auto-generate descriptive filenames via Amazon Rekognition."
-            : "Sign up to start auto-renaming your camera and project assets with AWS Rekognition."
-        }
-        error={error}
-      >
-        {/* Tab Toggle Switcher */}
-        <div
-          role="tablist"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "4px",
-            background: "var(--color-bg-base)",
-            padding: "4px",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--color-border-subtle)",
-            marginBottom: "16px",
-          }}
+      {/* Ambient Liquid Atmosphere Orbs */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-[15%] right-[10%] w-[380px] h-[380px] rounded-full bg-gradient-to-tr from-primary/20 via-primary-neon/10 to-transparent blur-[100px] animate-liquid-drift opacity-50" />
+        <div className="absolute top-[55%] left-[5%] w-[320px] h-[320px] rounded-full bg-gradient-to-bl from-amber-500/10 via-primary/10 to-transparent blur-[110px] animate-liquid-drift-slow opacity-40" />
+        <div className="absolute bottom-[5%] right-[25%] w-[300px] h-[300px] rounded-full bg-gradient-to-tr from-primary/15 via-purple-900/10 to-transparent blur-[100px] animate-liquid-drift opacity-35" />
+      </div>
+
+      {/* ===== Floating Top Nav Bar ===== */}
+      <header className="relative z-20 w-full max-w-lg mx-auto px-4 pt-5 flex items-center justify-between">
+        <Link
+          href="/"
+          className="font-display tracking-display text-xl font-bold text-text hover:opacity-90 transition-opacity select-none flex items-center"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "signin"}
-            onClick={() => handleModeChange("signin")}
-            style={{
-              padding: "8px",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              border: "none",
-              borderRadius: "4px",
-              background: mode === "signin" ? "var(--color-surface-card)" : "transparent",
-              color: mode === "signin" ? "var(--color-text-main)" : "var(--color-text-muted)",
-              boxShadow: mode === "signin" ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
-              cursor: "pointer",
-            }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "signup"}
-            onClick={() => handleModeChange("signup")}
-            style={{
-              padding: "8px",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              border: "none",
-              borderRadius: "4px",
-              background: mode === "signup" ? "var(--color-surface-card)" : "transparent",
-              color: mode === "signup" ? "var(--color-text-main)" : "var(--color-text-muted)",
-              boxShadow: mode === "signup" ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
-              cursor: "pointer",
-            }}
-          >
-            Create Account
-          </button>
-        </div>
+          Renamr<span className="text-primary-neon font-black">.</span>
+        </Link>
 
-        {/* Email / Password Form */}
-        <form
-          onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
-          style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-        >
-          <div>
-            <label
-              htmlFor="auth-email-input"
-              style={{
-                display: "block",
-                fontSize: "0.82rem",
-                fontWeight: 600,
-                marginBottom: "4px",
-                color: "var(--color-text-main)",
-              }}
-            >
-              Email address
-            </label>
-            <input
-              id="auth-email-input"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              disabled={isSubmitting}
-              style={{
-                width: "100%",
-                padding: "10px 14px",
-                borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--color-border-subtle)",
-                background: "var(--color-surface-card)",
-                color: "var(--color-text-main)",
-                fontSize: "0.9rem",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="auth-password-input"
-              style={{
-                display: "block",
-                fontSize: "0.82rem",
-                fontWeight: 600,
-                marginBottom: "4px",
-                color: "var(--color-text-main)",
-              }}
-            >
-              Password
-            </label>
-            <PasswordInput
-              id="auth-password-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "signup" ? "Create a strong password" : "Enter your password"}
-              disabled={isSubmitting}
-              required
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            />
-            {mode === "signup" && <PasswordStrengthMeter password={password} />}
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitting}
-            style={{ width: "100%", padding: "10px", fontSize: "0.92rem", marginTop: "4px" }}
-          >
-            {isSubmitting
-              ? "Please wait..."
-              : mode === "signin"
-                ? "Sign in with Email"
-                : "Create Account"}
-          </button>
-        </form>
-
-        {/* Divider */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            margin: "16px 0",
-            color: "var(--color-text-muted)",
-            fontSize: "0.78rem",
-          }}
-        >
-          <div style={{ flex: 1, height: "1px", background: "var(--color-border-subtle)" }} />
-          <span style={{ padding: "0 10px" }}>or continue with</span>
-          <div style={{ flex: 1, height: "1px", background: "var(--color-border-subtle)" }} />
-        </div>
-
-        {/* Google OAuth Option */}
-        <button
-          type="button"
-          className="btn"
-          disabled={isSubmitting}
-          onClick={() => void login("Google")}
-          style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-            />
-          </svg>
-          Continue with Google
-        </button>
-
-        <div style={{ textAlign: "center", marginTop: "16px" }}>
+        <div className="flex items-center gap-3">
           <Link
             href="/"
-            style={{
-              fontSize: "0.85rem",
-              color: "var(--color-text-muted)",
-              textDecoration: "none",
-            }}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted hover:text-text transition-colors duration-200"
           >
-            &larr; Back to Home
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Home</span>
           </Link>
+          <ThemeToggle />
         </div>
-      </AuthCard>
+      </header>
+
+      {/* ===== Centered Auth Card ===== */}
+      <main className="relative z-10 flex-1 flex items-center justify-center w-full px-4 py-8">
+        <AuthCard
+          title={mode === "signin" ? "Sign in" : "Create Account"}
+          subtitle={
+            mode === "signin"
+              ? "Upload JPEG or PNG images to auto-generate descriptive filenames via Amazon Rekognition."
+              : "Sign up to start auto-renaming your camera and project assets with AWS Rekognition."
+          }
+          error={error}
+        >
+          {/* Pill Tab Switcher */}
+          <div
+            role="tablist"
+            className="relative flex items-center p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 backdrop-blur-md select-none"
+          >
+            {/* Sliding Glass Pill Highlight */}
+            <div
+              className={`absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-out pointer-events-none bg-white dark:bg-white/[0.12] shadow-[0_2px_8px_rgba(0,0,0,0.12)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.35)] ${
+                mode === "signin"
+                  ? "left-1 w-[calc(50%-4px)]"
+                  : "left-[calc(50%+2px)] w-[calc(50%-4px)]"
+              }`}
+              aria-hidden="true"
+            />
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signin"}
+              onClick={() => handleModeChange("signin")}
+              className={`relative z-10 flex-1 py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-colors duration-200 cursor-pointer text-center justify-center border-none outline-none ${
+                mode === "signin" ? "text-text" : "text-muted hover:text-text"
+              }`}
+              style={{ border: "none", background: "transparent" }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signup"}
+              onClick={() => handleModeChange("signup")}
+              className={`relative z-10 flex-1 py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-colors duration-200 cursor-pointer text-center justify-center border-none outline-none ${
+                mode === "signup" ? "text-text" : "text-muted hover:text-text"
+              }`}
+              style={{ border: "none", background: "transparent" }}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {/* Email / Password Form */}
+          <form
+            onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
+            className="flex flex-col gap-4"
+          >
+            {/* Email Input */}
+            <div>
+              <label
+                htmlFor="auth-email-input"
+                className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wider"
+              >
+                Email address
+              </label>
+              <div className="relative group">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none transition-colors duration-200 group-focus-within:text-primary-neon" />
+                <input
+                  id="auth-email-input"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  disabled={isSubmitting}
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] dark:bg-white/[0.03] border border-black/10 dark:border-white/10 text-text placeholder-black/30 dark:placeholder-white/30 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/60 transition-all duration-200 disabled:opacity-50"
+                />
+              </div>
+            </div>
+
+            {/* Password Input */}
+            <div>
+              <label
+                htmlFor="auth-password-input"
+                className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wider"
+              >
+                Password
+              </label>
+              <PasswordInput
+                id="auth-password-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "signup" ? "Create a strong password" : "Enter your password"}
+                disabled={isSubmitting}
+                required
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              />
+              {mode === "signup" && <PasswordStrengthMeter password={password} />}
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-primary-neon text-white font-medium text-sm shadow-[0_0_20px_rgba(153,0,17,0.4)] hover:shadow-[0_0_30px_rgba(230,0,26,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-[0_0_20px_rgba(153,0,17,0.4)] mt-1 cursor-pointer"
+            >
+              {isSubmitting
+                ? "Please wait..."
+                : mode === "signin"
+                  ? "Sign in with Email"
+                  : "Create Account"}
+            </button>
+          </form>
+
+          {/* Divider */}
+          <div className="flex items-center my-5 gap-3">
+            <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
+            <span className="text-xs text-muted font-medium">or continue with</span>
+            <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
+          </div>
+
+          {/* Google OAuth */}
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => void login("Google")}
+            className="w-full py-3 rounded-xl bg-white/60 dark:bg-white/[0.04] hover:bg-white/80 dark:hover:bg-white/[0.08] border border-black/10 dark:border-white/10 text-text text-sm font-medium transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+        </AuthCard>
+      </main>
+
+      {/* ===== Bottom Security Badge ===== */}
+      <footer className="relative z-10 pb-5 flex items-center justify-center gap-2">
+        <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/50 dark:bg-white/[0.03] border border-black/5 dark:border-white/[0.06] backdrop-blur-xl">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="text-[10px] sm:text-[11px] text-muted font-medium">
+            Protected by AWS Cognito User Pools &amp; PKCE Encryption
+          </span>
+        </div>
+      </footer>
 
       {/* Verification Code Modal */}
       <VerificationModal
@@ -352,6 +364,6 @@ export function AuthPage() {
         onResend={handleResendCode}
         onClose={() => setShowVerifyModal(false)}
       />
-    </Shell>
+    </div>
   );
 }
