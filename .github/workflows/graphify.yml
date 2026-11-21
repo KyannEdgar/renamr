@@ -1,0 +1,44 @@
+name: Graphify Code Intelligence Check
+
+on:
+  push:
+    branches: [main, "features/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ast-validation:
+    name: Validate Code AST
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv and Graphify
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install Graphify Tool
+        run: |
+          uv tool install graphifyy
+          graphify --version
+
+      - name: Execute 100% Local AST Extraction (--code-only)
+        run: |
+          graphify extract . --code-only
+
+      - name: Verify No Sensitive Files Leaked in Workspace
+        run: |
+          git status --porcelain
+          if git status --porcelain | grep -E '\.(graph\.json|graph\.html|\.graphify/)'; then
+            echo "ERROR: Graphify generated unignored artifacts!"
+            exit 1
+          fi

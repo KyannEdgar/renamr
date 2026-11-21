@@ -1,0 +1,66 @@
+# ==========================================
+# Graphify AST Crawler Exclusion Rules
+# ==========================================
+
+# Dependencies & Package Managers
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+.pnpm-store/
+
+# Build & Bundler Artifacts
+dist/
+build/
+out/
+.aws-sam/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Secret Configurations & Cloud Credentials
+.env
+.env.*
+!.env.example
+samconfig.toml
+.aws/
+*.pem
+*.key
+*.cert
+*.crt
+id_rsa
+id_ed25519
+
+# Binary & Media Assets
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.webp
+*.raw
+*.RAW
+*.woff
+*.woff2
+*.otf
+*.ttf
+*.pdf
+*.zip
+*.tar.gz
+
+# System & IDE Metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.gemini/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documentation & Markdown Blobs
+docs/
+*.md

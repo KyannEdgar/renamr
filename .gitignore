@@ -8,3 +8,13 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+
+# ==========================================
+# Graphify Local Outputs & Metadata Caches
+# ==========================================
+.graphify/
+graphify-out/
+*.graph.json
+*.graph.html
+.graphify_cache/
+
