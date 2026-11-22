@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LandingNav } from "./LandingNav";
 import { AuthContext } from "../../contexts/AuthContext";
@@ -78,5 +78,42 @@ describe("LandingNav Component", () => {
     expect(dashboardCta).toBeInTheDocument();
     expect(dashboardCta).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByTestId("signup-cta")).not.toBeInTheDocument();
+  });
+
+  it("scrolls smoothly to section when in-page navigation link is clicked without modifying URL hash", () => {
+    const scrollToMock = vi.fn();
+    window.scrollTo = scrollToMock;
+    const pushStateSpy = vi.spyOn(window.history, "pushState");
+
+    const playgroundEl = document.createElement("div");
+    playgroundEl.id = "playground";
+    vi.spyOn(playgroundEl, "getBoundingClientRect").mockReturnValue({
+      top: 500,
+      left: 0,
+      right: 0,
+      bottom: 600,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 500,
+      toJSON: () => {},
+    });
+    document.body.appendChild(playgroundEl);
+
+    renderWithAuth();
+
+    const playgroundLink = screen.getByRole("link", { name: /playground/i });
+    fireEvent.click(playgroundLink);
+
+    expect(scrollToMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        behavior: "smooth",
+      })
+    );
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+
+    document.body.removeChild(playgroundEl);
+    pushStateSpy.mockRestore();
   });
 });

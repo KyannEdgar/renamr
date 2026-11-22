@@ -64,4 +64,41 @@ describe("HeroSection Component", () => {
     expect(screen.getByText("120ms Latency")).toBeInTheDocument();
     expect(screen.getByText(/scroll to experience/i)).toBeInTheDocument();
   });
+
+  it("scrolls smoothly to section when in-page CTA or scroll prompt is clicked without updating URL hash", () => {
+    const scrollToMock = vi.fn();
+    window.scrollTo = scrollToMock;
+    const pushStateSpy = vi.spyOn(window.history, "pushState");
+
+    const playgroundEl = document.createElement("div");
+    playgroundEl.id = "playground";
+    vi.spyOn(playgroundEl, "getBoundingClientRect").mockReturnValue({
+      top: 600,
+      left: 0,
+      right: 0,
+      bottom: 700,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 600,
+      toJSON: () => {},
+    });
+    document.body.appendChild(playgroundEl);
+
+    renderHeroWithAuth();
+
+    const playgroundCta = screen.getByRole("link", { name: /try live playground/i });
+    fireEvent.click(playgroundCta);
+
+    expect(scrollToMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        behavior: "smooth",
+      })
+    );
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+
+    document.body.removeChild(playgroundEl);
+    pushStateSpy.mockRestore();
+  });
 });
