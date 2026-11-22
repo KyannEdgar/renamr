@@ -13,10 +13,6 @@ export function LandingNav() {
       const yOffset = -90; // offset for the floating pill navbar
       const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
       window.scrollTo({ top: y, behavior: "smooth" });
-      window.history.pushState(null, "", `#${targetId}`);
-    } else {
-      // Fallback
-      window.location.hash = `#${targetId}`;
     }
   };
 

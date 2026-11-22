@@ -16,9 +16,6 @@ export function HeroSection({ mousePos }: HeroSectionProps) {
       const yOffset = -90;
       const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
       window.scrollTo({ top: y, behavior: "smooth" });
-      window.history.pushState(null, "", `#${targetId}`);
-    } else {
-      window.location.hash = `#${targetId}`;
     }
   };
 
