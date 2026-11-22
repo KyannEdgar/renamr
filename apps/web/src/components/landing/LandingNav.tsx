@@ -72,17 +72,17 @@ export function LandingNav() {
           ) : (
             <div className="flex items-center gap-3">
               <Link
-                href="/auth"
+                href="/auth?mode=signin"
                 className="text-xs sm:text-sm font-medium text-muted hover:text-text transition-colors duration-200 hidden sm:inline-block"
               >
                 Log In
               </Link>
               <Link
-                href="/auth"
+                href="/auth?mode=signup"
                 className="bg-primary text-white text-xs sm:text-sm px-5 py-2 rounded-full font-medium shadow-[0_0_20px_rgba(153,0,17,0.4)] hover:shadow-[0_0_30px_rgba(230,0,26,0.6)] hover:scale-105 active:scale-95 transition-all duration-200"
-                data-testid="signin-cta"
+                data-testid="signup-cta"
               >
-                Sign In
+                Sign Up
               </Link>
             </div>
           )}

@@ -13,5 +13,10 @@ describe("LandingFooter Component", () => {
     expect(screen.getByText(/AWS Lambda/i)).toBeInTheDocument();
     expect(screen.getByText(/Amazon Rekognition/i)).toBeInTheDocument();
     expect(screen.getByText(/All rights reserved/i)).toBeInTheDocument();
+    expect(screen.getByText("AWS ap-southeast-1 (Singapore) Operational")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /github/i })).toHaveAttribute(
+      "href",
+      "https://github.com/KyannEdgar/renamr"
+    );
   });
 });
