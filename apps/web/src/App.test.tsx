@@ -36,10 +36,11 @@ describe("App Router & Route Orchestration", () => {
     // Before/After demonstration
     expect(screen.getByTestId("before-after-demo")).toBeInTheDocument();
     expect(screen.getByText("IMG_9482.jpg")).toBeInTheDocument();
-    expect(screen.getByText("golden-retriever-playing-fetch.jpg")).toBeInTheDocument();
+    expect(screen.getByText("golden-retriever-yellow-flowers-grass.jpg")).toBeInTheDocument();
 
     // CTAs to /auth
-    expect(screen.getByTestId("signin-cta")).toHaveAttribute("href", "/auth");
+    expect(screen.getByTestId("signup-cta")).toHaveAttribute("href", "/auth?mode=signup");
+    expect(screen.getByRole("link", { name: /log in/i })).toHaveAttribute("href", "/auth?mode=signin");
     expect(screen.getByRole("link", { name: /get started free/i })).toHaveAttribute(
       "href",
       "/auth"
@@ -63,6 +64,24 @@ describe("App Router & Route Orchestration", () => {
     // Dropzone and gallery should not be present
     expect(screen.queryByRole("button", { name: /drop.*images/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/processed images/i)).not.toBeInTheDocument();
+  });
+
+  it("initializes to Create Account tab when mode=signup query param is present", () => {
+    render(<App initialPath="/auth?mode=signup" />);
+
+    expect(screen.getByRole("heading", { name: /create account/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^create account$/i })
+    ).toBeInTheDocument();
+  });
+
+  it("initializes to Sign In tab when mode=signin query param is present or omitted", () => {
+    render(<App initialPath="/auth?mode=signin" />);
+
+    expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /sign in with email/i })
+    ).toBeInTheDocument();
   });
 
   it("redirects unauthenticated visitors from protected '/dashboard' to '/auth'", async () => {

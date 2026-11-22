@@ -51,12 +51,17 @@ describe("LandingNav Component", () => {
     expect(screen.queryByRole("link", { name: /^security$/i })).not.toBeInTheDocument();
   });
 
-  it("renders 'Sign In' CTA leading to /auth when unauthenticated", () => {
+  it("renders 'Sign Up' CTA and 'Log In' link leading to /auth?mode=... when unauthenticated", () => {
     renderWithAuth({ session: null });
 
-    const signinCta = screen.getByTestId("signin-cta");
-    expect(signinCta).toBeInTheDocument();
-    expect(signinCta).toHaveAttribute("href", "/auth");
+    const signupCta = screen.getByTestId("signup-cta");
+    expect(signupCta).toBeInTheDocument();
+    expect(signupCta).toHaveAttribute("href", "/auth?mode=signup");
+    expect(signupCta).toHaveTextContent("Sign Up");
+
+    const loginLink = screen.getByRole("link", { name: /log in/i });
+    expect(loginLink).toBeInTheDocument();
+    expect(loginLink).toHaveAttribute("href", "/auth?mode=signin");
     expect(screen.queryByTestId("dashboard-cta")).not.toBeInTheDocument();
   });
 
@@ -72,6 +77,6 @@ describe("LandingNav Component", () => {
     const dashboardCta = screen.getByTestId("dashboard-cta");
     expect(dashboardCta).toBeInTheDocument();
     expect(dashboardCta).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByTestId("signin-cta")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("signup-cta")).not.toBeInTheDocument();
   });
 });

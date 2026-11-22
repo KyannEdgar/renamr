@@ -25,7 +25,7 @@ export function LandingFooter() {
           {/* Center: Live AWS Status Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-500 dark:text-emerald-400 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>AWS us-east-1 Operational</span>
+            <span>AWS ap-southeast-1 (Singapore) Operational</span>
           </div>
 
           {/* Right: Quick Links */}
@@ -45,7 +45,7 @@ export function LandingFooter() {
               <span>Security</span>
             </a>
             <a
-              href="https://github.com"
+              href="https://github.com/KyannEdgar/renamr"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-text hover:text-primary transition-colors duration-200 inline-flex items-center gap-1.5"

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, Redirect, useLocation } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import { AuthCard } from "../components/auth/AuthCard";
 import { PasswordInput } from "../components/auth/PasswordInput";
@@ -8,6 +8,21 @@ import { VerificationModal } from "../components/auth/VerificationModal";
 import { ForgotPasswordModal } from "../components/auth/ForgotPasswordModal";
 import { ThemeToggle } from "../components/common/ThemeToggle";
 import { useAuth } from "../hooks/useAuth";
+
+function parseAuthMode(searchString?: string): "signin" | "signup" {
+  try {
+    const raw =
+      searchString !== undefined && searchString !== ""
+        ? searchString
+        : typeof window !== "undefined"
+        ? window.location.search
+        : "";
+    const params = new URLSearchParams(raw);
+    return params.get("mode") === "signup" ? "signup" : "signin";
+  } catch {
+    return "signin";
+  }
+}
 
 export function AuthPage() {
   const {
@@ -23,8 +38,13 @@ export function AuthPage() {
     clearError,
   } = useAuth();
   const [, setLocation] = useLocation();
+  const search = useSearch();
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(() => parseAuthMode(search));
+
+  useEffect(() => {
+    setMode(parseAuthMode(search));
+  }, [search]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -68,6 +88,15 @@ export function AuthPage() {
     setFormError(null);
     setSuccessMessage(null);
     clearError();
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("mode", newMode);
+        window.history.replaceState(null, "", url.toString());
+      } catch {
+        // Fallback
+      }
+    }
   };
 
   const handleSignIn = async (e: React.FormEvent) => {

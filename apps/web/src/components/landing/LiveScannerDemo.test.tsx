@@ -18,8 +18,10 @@ describe("LiveScannerDemo Component", () => {
 
     // Default preset is Golden Retriever
     expect(screen.getByText("IMG_20261120_9482.RAW")).toBeInTheDocument();
-    expect(screen.getByText("golden-retriever-playing-fetch.jpg")).toBeInTheDocument();
+    expect(screen.getByText("golden-retriever-yellow-flowers-grass.jpg")).toBeInTheDocument();
     expect(screen.getByText("Rekognition Active")).toBeInTheDocument();
+    expect(screen.getAllByText("Yellow Flower").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("Tennis Ball")).not.toBeInTheDocument();
   });
 
   it("switches presets to Alpine Summit and Creative Studio", () => {
@@ -46,7 +48,7 @@ describe("LiveScannerDemo Component", () => {
     fireEvent.click(grassChip);
 
     expect(
-      screen.getByText("dog-golden-retriever-playing-fetch.jpg")
+      screen.getByText("golden-retriever-yellow-flower.jpg")
     ).toBeInTheDocument();
   });
 
@@ -63,7 +65,7 @@ describe("LiveScannerDemo Component", () => {
     const copyBtn = screen.getByRole("button", { name: /copy filename/i });
     fireEvent.click(copyBtn);
 
-    expect(writeTextMock).toHaveBeenCalledWith("golden-retriever-playing-fetch.jpg");
+    expect(writeTextMock).toHaveBeenCalledWith("golden-retriever-yellow-flowers-grass.jpg");
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /copied!/i })).toBeInTheDocument();
