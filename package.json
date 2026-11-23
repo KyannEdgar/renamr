@@ -12,7 +12,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage -w apps/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "prepare": "husky",
+    "prepare": "node -e \"if (!process.env.CI && process.env.NODE_ENV !== 'production') try { require('child_process').execSync('husky', { stdio: 'inherit' }) } catch {}\"",
     "graphify": "graphify extract . --code-only",
     "graphify:check": "graphify extract . --code-only --check || exit 0",
     "graphify:serve": "graphify serve .graphify",
