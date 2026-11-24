@@ -115,6 +115,8 @@ Resources:
               - POST
             AllowedOrigins:
               - !Ref AllowedOrigin
+              - https://renamr-kappa.vercel.app
+              - https://renamr.pages.dev
             AllowedHeaders:
               - "Content-Type"
               - "x-amz-*"
@@ -170,6 +172,8 @@ Resources:
               - GET
             AllowedOrigins:
               - !Ref AllowedOrigin
+              - https://renamr-kappa.vercel.app
+              - https://renamr.pages.dev
             AllowedHeaders:
               - "*"
             MaxAge: 600
@@ -260,8 +264,14 @@ Resources:
       CallbackURLs:
         - !Ref AllowedOrigin
         - !Sub "${AllowedOrigin}/callback"
+        - https://renamr-kappa.vercel.app
+        - https://renamr-kappa.vercel.app/callback
+        - https://renamr.pages.dev
+        - https://renamr.pages.dev/callback
       LogoutURLs:
         - !Ref AllowedOrigin
+        - https://renamr-kappa.vercel.app
+        - https://renamr.pages.dev
 
   # -----------------------------
   # API Layer (HTTP API v2)
@@ -273,6 +283,8 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref AllowedOrigin
+          - https://renamr-kappa.vercel.app
+          - https://renamr.pages.dev
         AllowMethods:
           - GET
           - POST
