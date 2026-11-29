@@ -63,7 +63,11 @@ h3 {
   color: var(--muted);
 }
 
-button,
+button {
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
 .btn {
   appearance: none;
   border: 1px solid var(--border);
@@ -83,7 +87,6 @@ button,
   transition: var(--transition-fast);
 }
 
-button:hover,
 .btn:hover {
   border-color: var(--color-border-hover);
   background: var(--color-bg-muted);
@@ -99,6 +102,19 @@ button:disabled,
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .btn-primary {
@@ -275,10 +291,12 @@ button:disabled,
   font-weight: 600;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 16px;
+@layer components {
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 16px;
+  }
 }
 
 .card {

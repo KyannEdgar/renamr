@@ -27,23 +27,23 @@ describe("App Router & Route Orchestration", () => {
 
     // Brand and Hero
     expect(screen.getByTestId("landing-brand")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /transform raw filenames into descriptive assets in seconds/i,
-      })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /rename 100 photos at once/i
+    );
 
-    // Before/After demonstration
+    // Before/After Compare Studio
     expect(screen.getByTestId("before-after-demo")).toBeInTheDocument();
-    expect(screen.getByText("IMG_9482.jpg")).toBeInTheDocument();
-    expect(screen.getByText("golden-retriever-yellow-flowers-grass.jpg")).toBeInTheDocument();
+    expect(screen.getAllByText("IMG_20261120_9482.JPG").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("golden-retriever-yellow-flowers-grass.jpg").length
+    ).toBeGreaterThanOrEqual(1);
 
     // CTAs to /auth
     expect(screen.getByTestId("signup-cta")).toHaveAttribute("href", "/auth?mode=signup");
     expect(screen.getByRole("link", { name: /log in/i })).toHaveAttribute("href", "/auth?mode=signin");
-    expect(screen.getByRole("link", { name: /get started free/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /start free workspace/i })).toHaveAttribute(
       "href",
-      "/auth"
+      "/auth?mode=signup"
     );
   });
 
@@ -363,8 +363,8 @@ describe("App Router & Route Orchestration", () => {
     expect(screen.getByRole("button", { name: /drop.*images/i })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("Processed Images (0)")).toBeInTheDocument();
-      expect(screen.getByText("No images uploaded yet.")).toBeInTheDocument();
+      expect(screen.getByText("Your Photos (0)")).toBeInTheDocument();
+      expect(screen.getByText("No photos uploaded yet")).toBeInTheDocument();
     });
   });
 

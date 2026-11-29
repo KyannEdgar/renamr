@@ -7,49 +7,72 @@ describe("LiveScannerDemo Component", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders viewport, presets, laser scanning status, and before/after bar", () => {
+  it("renders Compare Studio, slider, presets, and filename preview without backend jargon", () => {
     render(<LiveScannerDemo />);
 
     expect(screen.getByTestId("interactive-playground")).toBeInTheDocument();
     expect(screen.getByTestId("before-after-demo")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /real-time rekognition vision scan/i })
+      screen.getByRole("heading", { name: /slide to compare\. click to customize\./i })
     ).toBeInTheDocument();
 
-    // Default preset is Golden Retriever
-    expect(screen.getByText("IMG_20261120_9482.RAW")).toBeInTheDocument();
-    expect(screen.getByText("golden-retriever-yellow-flowers-grass.jpg")).toBeInTheDocument();
-    expect(screen.getByText("Rekognition Active")).toBeInTheDocument();
-    expect(screen.getAllByText("Yellow Flower").length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("Tennis Ball")).not.toBeInTheDocument();
+    expect(screen.getAllByText("IMG_20261120_9482.JPG").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("golden-retriever-yellow-flowers-grass.jpg").length
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("slider")).toBeInTheDocument();
+    expect(screen.queryByText(/Rekognition/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/AWS/i)).not.toBeInTheDocument();
+  });
+
+  it("updates compare slider position and switches format styles cleanly", () => {
+    render(<LiveScannerDemo />);
+
+    const slider = screen.getByRole("slider");
+    fireEvent.change(slider, { target: { value: "25" } });
+    expect(slider).toHaveValue("25");
+
+    fireEvent.click(screen.getByRole("button", { name: "Title_Case" }));
+    expect(
+      screen.getAllByText("Golden_Retriever_Yellow_Flowers_Grass.jpg").length
+    ).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "snake_case" }));
+    expect(
+      screen.getAllByText("golden_retriever_yellow_flowers_grass.jpg").length
+    ).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "clean-kebab" }));
+    expect(
+      screen.getAllByText("golden-retriever-yellow-flowers-grass.jpg").length
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("switches presets to Alpine Summit and Creative Studio", () => {
     render(<LiveScannerDemo />);
 
-    const mountainBtn = screen.getByRole("button", { name: /alpine summit/i });
-    fireEvent.click(mountainBtn);
+    fireEvent.click(screen.getByRole("button", { name: /alpine summit/i }));
+    expect(screen.getAllByText("DSC_0021.PNG").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("mountain-summit-sunset-landscape.png").length
+    ).toBeGreaterThanOrEqual(1);
 
-    expect(screen.getByText("DSC_0021.RAW")).toBeInTheDocument();
-    expect(screen.getByText("mountain-summit-sunset-landscape.png")).toBeInTheDocument();
-
-    const studioBtn = screen.getByRole("button", { name: /creative studio/i });
-    fireEvent.click(studioBtn);
-
-    expect(screen.getByText("Screenshot_20261118.RAW")).toBeInTheDocument();
-    expect(screen.getByText("modern-web-dashboard-analytics.png")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /creative studio/i }));
+    expect(screen.getAllByText("Screenshot_20261118.PNG").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("modern-web-dashboard-analytics.png").length
+    ).toBeGreaterThanOrEqual(1);
   });
 
-  it("toggles label chips and updates synthesized filename", () => {
+  it("toggles detected element chips and updates synthesized filename dynamically", () => {
     render(<LiveScannerDemo />);
 
-    // Toggle Grass chip
-    const grassChip = screen.getByRole("button", { name: /^grass 86%/i });
+    const grassChip = screen.getByRole("button", { name: /grass 86%/i });
     fireEvent.click(grassChip);
 
     expect(
-      screen.getByText("golden-retriever-yellow-flower.jpg")
-    ).toBeInTheDocument();
+      screen.getAllByText("golden-retriever-yellow-flowers.jpg").length
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("copies synthesized filename to clipboard", async () => {
@@ -72,11 +95,10 @@ describe("LiveScannerDemo Component", () => {
     });
   });
 
-  it("renders curated presets without file upload input", () => {
+  it("renders curated presets cleanly without file upload input", () => {
     const { container } = render(<LiveScannerDemo />);
 
     expect(container.querySelector('input[type="file"]')).toBeNull();
-    expect(screen.queryByRole("button", { name: /upload custom image/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^golden retriever$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^alpine summit$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^creative studio$/i })).toBeInTheDocument();

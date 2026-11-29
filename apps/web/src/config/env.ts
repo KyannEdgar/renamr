@@ -127,8 +127,18 @@ export function loadAndValidateConfig(
     }
   }
 
+  const isLocalBrowser =
+    typeof window !== "undefined" &&
+    window.location &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+  const effectiveApiUrl =
+    isDev && !isTest && isLocalBrowser && apiUrl.includes(".execute-api.")
+      ? "/aws-api"
+      : apiUrl;
+
   return {
-    apiUrl,
+    apiUrl: effectiveApiUrl,
     cognitoDomain,
     cognitoClientId,
     appOrigin,

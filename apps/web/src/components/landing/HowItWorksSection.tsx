@@ -1,112 +1,272 @@
-import { UploadCloud, Cpu, FileCheck, ShieldCheck } from "lucide-react";
+import React, { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  FolderArchive,
+  MousePointerClick,
+  Sparkles,
+  UploadCloud,
+  Camera,
+  Briefcase,
+  Search,
+  Lock,
+} from "lucide-react";
+import { useOptionalTheme } from "../../hooks/useTheme";
+import { SpotlightCard } from "../ui/reactbits/SpotlightCard";
+import { ScrollReveal } from "../ui/reactbits/ScrollReveal";
+import { Iridescence } from "../ui/reactbits/Iridescence";
+import { Dock } from "../ui/reactbits/Dock";
+import { DotGridBg, MeshGridBg, CrimsonAuraBg } from "../ui/CardBackgrounds";
+
+const WORKFLOW_STEPS = [
+  {
+    id: "drop",
+    title: "1. Drop Any Batch",
+    desc: "Drag one photo or 100+ shots directly into the workspace.",
+    icon: UploadCloud,
+  },
+  {
+    id: "name",
+    title: "2. Automatic Clarity",
+    desc: "Spots pets, places, objects & scenes to replace cryptic codes cleanly.",
+    icon: Sparkles,
+  },
+  {
+    id: "select",
+    title: "3. Smart Multi-Select",
+    desc: "Click, Shift-Click ranges, or Select All across grid and list views.",
+    icon: MousePointerClick,
+  },
+  {
+    id: "zip",
+    title: "4. One-Click ZIP Export",
+    desc: "Bundle dozens of renamed photos into a single clean ZIP archive.",
+    icon: FolderArchive,
+  },
+];
+
+const AUDIENCE_MODES = [
+  {
+    id: "everyday",
+    label: "Everyday Photos",
+    icon: Camera,
+    headline: "Sort vacation albums & camera rolls in two clicks.",
+    summary:
+      "Turn hundreds of unreadable phone filenames into descriptive names you can actually search for.",
+  },
+  {
+    id: "pro",
+    label: "Creators & Teams",
+    icon: Briefcase,
+    headline: "Consistent web-ready file naming for shoots & catalogs.",
+    summary:
+      "Apply clean naming templates, inspect subject tags, range-select picks, and export client-ready ZIPs.",
+  },
+];
 
 export function HowItWorksSection() {
-  const stages = [
-    {
-      step: "01 / INGESTION",
-      title: "Direct-to-S3 Ingestion",
-      subtitle: "Cloud-Native Speed",
-      description:
-        "Presigned secure POST uploads stream directly from the client to tenant-isolated S3 storage, completely eliminating web server memory bottlenecks.",
-      icon: UploadCloud,
-      color: "text-amber-500 bg-amber-500/10 border-amber-500/20",
-    },
-    {
-      step: "02 / ANALYSIS",
-      title: "Rekognition Neural Tagging",
-      subtitle: "Rekognition Precision",
-      description:
-        "Deep neural computer-vision identifies objects, scenes, and actions with confidence scores, synthesizing semantic, human-readable kebab-case filenames.",
-      icon: Cpu,
-      color: "text-primary-neon bg-primary/10 border-primary-neon/20",
-    },
-    {
-      step: "03 / SYNTHESIS",
-      title: "Instant Semantic Delivery",
-      subtitle: "Zero Storage Bloat",
-      description:
-        "Automated lifecycle expiration rules and short-lived secure presigned download URLs keep storage costs minimal while ensuring privacy.",
-      icon: FileCheck,
-      color: "text-blue-500 bg-blue-500/10 border-blue-500/20",
-    },
-    {
-      step: "04 / ENTERPRISE CORE",
-      title: "Tenant-Isolated AWS Core",
-      subtitle: "Multi-Tenant Security",
-      description:
-        "Secured end-to-end via AWS Cognito UserPool tokens, tenant-isolated DynamoDB partition keys, strict S3 CORS, and rate limiting.",
-      icon: ShieldCheck,
-      color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
-    },
-  ];
+  const theme = useOptionalTheme();
+  const prefersReduced = useReducedMotion();
+  const [activeWorkflowIdx, setActiveWorkflowIdx] = useState(0);
+  const [audienceId, setAudienceId] = useState<"everyday" | "pro">("everyday");
+
+  const activeAudience =
+    AUDIENCE_MODES.find((a) => a.id === audienceId) ?? AUDIENCE_MODES[0]!;
+
+  const dockItems = WORKFLOW_STEPS.map((step, index) => {
+    const Icon = step.icon;
+    return {
+      id: step.id,
+      label: step.title,
+      icon: <Icon className="w-5 h-5" />,
+      active: index === activeWorkflowIdx,
+      onClick: () => setActiveWorkflowIdx(index),
+    };
+  });
+
+  const activeStep = WORKFLOW_STEPS[activeWorkflowIdx]!;
 
   return (
-    <section id="features" className="relative w-full max-w-5xl mx-auto my-20 px-4 sm:px-6 z-10">
+    <section
+      id="features"
+      className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 z-10"
+    >
+      <div id="how-it-works" className="-mt-20 pt-20" />
       <div id="architecture" className="-mt-20 pt-20" />
       <div id="security" className="-mt-20 pt-20" />
 
-      {/* Header */}
-      <div className="text-center mb-12">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-primary-neon/30 bg-primary/10 backdrop-blur-xl mb-3 shadow-[0_0_15px_rgba(230,0,26,0.2)]">
-          <span className="w-2 h-2 rounded-full bg-primary-neon" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary-neon">
-            Architecture &amp; Pipeline
+      <ScrollReveal>
+        <div className="max-w-2xl mb-12">
+          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary dark:text-primary-neon mb-2">
+            Built Around Real Workflows
           </span>
+          <h2 className="font-display tracking-display text-3xl sm:text-5xl font-bold text-text mb-3">
+            Designed to Save Hours, Not Just Rename One File.
+          </h2>
+          <p className="text-base text-muted leading-relaxed">
+            Whether organizing weekend memories or delivering client assets, the whole flow moves from raw folder to clean ZIP in seconds.
+          </p>
         </div>
-        <h2 className="font-display tracking-display text-3xl sm:text-5xl font-bold text-text mb-3">
-          Built for Speed, Privacy &amp; Precision
-        </h2>
-        <p className="text-sm sm:text-base text-muted max-w-xl mx-auto leading-relaxed">
-          A high-throughput serverless architecture designed for zero storage waste and instant
-          semantic rename delivery.
-        </p>
-      </div>
+      </ScrollReveal>
 
-      {/* Interactive 3-Stage Pipeline Grid (+ Security) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {stages.map((stage) => {
-          const Icon = stage.icon;
-          return (
-            <div
-              key={stage.title}
-              className="group relative rounded-2xl p-6 backdrop-blur-2xl bg-white/70 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:-translate-y-1.5 hover:border-primary-neon/40 transition-all duration-300 flex flex-col justify-between"
-            >
-              <div>
-                {/* Step indicator */}
-                <div className="text-[10px] font-mono font-bold tracking-wider text-muted mb-4">
-                  {stage.step}
-                </div>
+      {/* Asymmetric Magic Bento Grid (6-Column SaaS Mosaic) */}
+      <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
+        {/* Tile 1 (4 cols): Hero Iridescence WebGL Feature — 1-Click ZIP Batch Export */}
+        <motion.div
+          className="md:col-span-4"
+          initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5 }}
+        >
+          <SpotlightCard
+            theme={theme}
+            spotlightColor={theme === "dark" ? "#E6001A" : "#990011"}
+            className="h-full p-7 sm:p-8 flex flex-col justify-between min-h-[260px]"
+          >
+            <div className="pointer-events-none absolute inset-0 opacity-20 dark:opacity-30">
+              <Iridescence color={[0.85, 0.14, 0.22]} speed={0.45} mouseReact={false} />
+            </div>
 
-                {/* Icon Capsule */}
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center border mb-4 shrink-0 transition-transform group-hover:scale-110 duration-300 ${stage.color}`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-
-                {/* Heading with Subtitle for Accessibility & Tests */}
-                <h3 className="font-display tracking-display text-lg font-bold text-text mb-1">
-                  {stage.title}
-                  <span className="sr-only"> - {stage.subtitle}</span>
-                </h3>
-
-                <div className="text-xs font-semibold text-primary-neon mb-2">
-                  {stage.subtitle}
-                </div>
-
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  {stage.description}
-                </p>
-              </div>
-
-              {/* Bottom Subtle Accent Glow */}
-              <div className="mt-5 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[11px] text-muted">
-                <span>AWS Serverless</span>
-                <span className="text-emerald-500 font-mono font-semibold">Active</span>
+            <div className="relative z-10 flex items-center justify-between gap-4">
+              <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-black/70 border border-black/10 dark:border-white/20 text-xs font-semibold text-primary dark:text-[#FF8592]">
+                No Tedious 1-by-1 Clicking
+              </span>
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#990011] to-[#E6001A] text-white flex items-center justify-center shadow-lg">
+                <FolderArchive className="w-5 h-5" />
               </div>
             </div>
-          );
-        })}
+
+            <div className="relative z-10 mt-10">
+              <h3 className="font-display tracking-display text-2xl sm:text-3xl font-bold text-text mb-2">
+                Select 100 Photos. Export 1 Clean ZIP.
+              </h3>
+              <p className="text-sm sm:text-base text-muted max-w-xl leading-relaxed">
+                Select everything with one click, Shift-Click ranges, optionally add numbering or dates, and package your entire batch into an instant ZIP download.
+              </p>
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Tile 2 (2 cols): Smart Visual Understanding */}
+        <motion.div
+          className="md:col-span-2"
+          initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: 0.08 }}
+        >
+          <SpotlightCard
+            theme={theme}
+            spotlightColor={theme === "dark" ? "#E6001A" : "#990011"}
+            className="h-full p-6 sm:p-7 flex flex-col justify-between"
+          >
+            <DotGridBg />
+            <div className="relative z-10">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary dark:text-primary-neon mb-5">
+                <Search className="w-5 h-5" />
+              </div>
+              <h3 className="font-display tracking-display text-xl font-bold text-text mb-2">
+                Instant Finder &amp; Search Clarity
+              </h3>
+              <p className="text-sm text-muted leading-relaxed">
+                Every photo becomes searchable by subject, setting, or color on Mac, Windows, and Google Drive.
+              </p>
+            </div>
+
+            <div className="relative z-10 mt-6 p-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] font-mono text-xs text-muted space-y-1.5">
+              <div className="line-through opacity-60">IMG_4901.JPG</div>
+              <div className="text-primary dark:text-primary-neon font-bold">
+                beach-golden-sunset.jpg
+              </div>
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Tile 3 (3 cols): Interactive Dock Workflow Explorer */}
+        <motion.div
+          className="md:col-span-3"
+          initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: 0.14 }}
+        >
+          <SpotlightCard
+            theme={theme}
+            spotlightColor={theme === "dark" ? "#E6001A" : "#990011"}
+            className="h-full p-6 sm:p-7 flex flex-col justify-between"
+          >
+            <MeshGridBg className="opacity-35 dark:opacity-20" />
+            <div className="relative z-10">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Interactive Workflow Dock
+              </span>
+              <h3 className="font-display tracking-display text-xl sm:text-2xl font-bold text-text mt-2 mb-1">
+                {activeStep.title}
+              </h3>
+              <p className="text-sm text-muted leading-relaxed min-h-[42px]">
+                {activeStep.desc}
+              </p>
+            </div>
+
+            <div className="relative z-10 mt-6 flex justify-center sm:justify-start">
+              <Dock items={dockItems} />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Tile 4 (3 cols): Audience Switcher + Privacy Guarantee */}
+        <motion.div
+          className="md:col-span-3"
+          initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <SpotlightCard
+            theme={theme}
+            spotlightColor={theme === "dark" ? "#E6001A" : "#990011"}
+            className="h-full p-6 sm:p-7 flex flex-col justify-between"
+          >
+            <CrimsonAuraBg />
+            <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap mb-4">
+              <div className="inline-flex p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.05] border border-black/8 dark:border-white/10">
+                {AUDIENCE_MODES.map((m) => {
+                  const active = m.id === audienceId;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setAudienceId(m.id as "everyday" | "pro")}
+                      className={`relative z-10 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                        active ? "text-white" : "text-muted hover:text-text"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId={prefersReduced ? undefined : "bento-audience-pill"}
+                          transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                          className="absolute inset-0 rounded-full bg-gradient-to-r from-[#990011] to-[#E6001A] -z-10"
+                        />
+                      )}
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                <Lock className="w-3 h-3" /> Private Library
+              </span>
+            </div>
+
+            <div className="relative z-10">
+              <h3 className="font-display tracking-display text-xl sm:text-2xl font-bold text-text mb-2">
+                {activeAudience.headline}
+              </h3>
+              <p className="text-sm text-muted leading-relaxed">{activeAudience.summary}</p>
+            </div>
+          </SpotlightCard>
+        </motion.div>
       </div>
     </section>
   );

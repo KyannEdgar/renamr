@@ -1,18 +1,28 @@
 import { useCallback, useState } from "react";
 import { uploadImage } from "../services/images";
 
+export interface UploadProgress {
+  completed: number;
+  total: number;
+  currentFile?: string;
+}
+
 export interface UseUploadResult {
   uploadFiles: (files: FileList | File[] | null) => Promise<void>;
   uploading: boolean;
+  progress: UploadProgress | null;
   error: string | null;
   clearError: () => void;
 }
+
+const UPLOAD_CONCURRENCY = 4;
 
 export function useUpload(
   token: string | undefined,
   onUploadComplete?: () => Promise<void> | void
 ): UseUploadResult {
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const clearError = useCallback(() => setError(null), []);
@@ -27,14 +37,50 @@ export function useUpload(
         return;
       }
 
+      const fileArray = Array.from(files);
       setError(null);
       setUploading(true);
+      setProgress({
+        completed: 0,
+        total: fileArray.length,
+        currentFile: fileArray[0]?.name,
+      });
+
+      let completed = 0;
+      let cursor = 0;
+      let firstError: unknown = null;
 
       try {
-        const fileArray = Array.from(files);
-        for (const file of fileArray) {
-          await uploadImage(token, file);
+        const workerCount = Math.min(UPLOAD_CONCURRENCY, fileArray.length);
+        const workers = Array.from({ length: workerCount }, async () => {
+          while (cursor < fileArray.length && !firstError) {
+            const idx = cursor++;
+            const file = fileArray[idx]!;
+            setProgress({
+              completed,
+              total: fileArray.length,
+              currentFile: file.name,
+            });
+            try {
+              await uploadImage(token, file);
+              completed += 1;
+              setProgress({
+                completed,
+                total: fileArray.length,
+                currentFile: file.name,
+              });
+            } catch (err) {
+              if (!firstError) firstError = err;
+            }
+          }
+        });
+
+        await Promise.all(workers);
+
+        if (firstError) {
+          throw firstError;
         }
+
         if (onUploadComplete) {
           await onUploadComplete();
         }
@@ -46,10 +92,11 @@ export function useUpload(
         }
       } finally {
         setUploading(false);
+        setProgress(null);
       }
     },
     [token, onUploadComplete]
   );
 
-  return { uploadFiles, uploading, error, clearError };
+  return { uploadFiles, uploading, progress, error, clearError };
 }
