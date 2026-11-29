@@ -33,6 +33,26 @@ describe("DeleteConfirmModal Component", () => {
     expect(screen.getByText(/golden-retriever\.jpg/i)).toBeInTheDocument();
   });
 
+  it("renders batch deletion copy and button when count > 1", () => {
+    const onConfirmMock = vi.fn();
+    render(
+      <DeleteConfirmModal
+        isOpen={true}
+        filename=""
+        count={4}
+        onConfirm={onConfirmMock}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Delete 4 Photos?" })).toBeInTheDocument();
+    expect(screen.getByText("4 selected photos")).toBeInTheDocument();
+
+    const confirmBtn = screen.getByRole("button", { name: "Delete 4 Photos" });
+    fireEvent.click(confirmBtn);
+    expect(onConfirmMock).toHaveBeenCalledTimes(1);
+  });
+
   it("triggers onConfirm when Delete button is clicked", () => {
     const onConfirmMock = vi.fn();
     render(

@@ -5,6 +5,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        text: "var(--text)",
+        muted: "var(--muted)",
+        surface: "var(--surface)",
+        base: "var(--bg)",
         primary: {
           DEFAULT: "#990011",
           hover: "#7d000e",

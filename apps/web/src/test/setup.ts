@@ -7,6 +7,55 @@ afterEach(() => {
   cleanup();
 });
 
+// Polyfill IntersectionObserver for Motion whileInView & React Bits in JSDOM
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root: Element | Document | null = null;
+  readonly rootMargin: string = "";
+  readonly thresholds: ReadonlyArray<number> = [0];
+  private callback: IntersectionObserverCallback;
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+  }
+
+  observe = vi.fn((target: Element) => {
+    this.callback(
+      [
+        {
+          isIntersecting: true,
+          target,
+          boundingClientRect: target.getBoundingClientRect(),
+          intersectionRatio: 1,
+          intersectionRect: target.getBoundingClientRect(),
+          rootBounds: null,
+          time: Date.now(),
+        } as IntersectionObserverEntry,
+      ],
+      this
+    );
+  });
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords = vi.fn(() => []);
+}
+
+Object.defineProperty(window, "IntersectionObserver", {
+  writable: true,
+  value: MockIntersectionObserver,
+});
+
+// Polyfill ResizeObserver for OGL WebGL containers and responsive hooks in JSDOM
+class MockResizeObserver implements ResizeObserver {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+
+Object.defineProperty(window, "ResizeObserver", {
+  writable: true,
+  value: MockResizeObserver,
+});
+
 // Polyfill window.matchMedia for JSDOM
 Object.defineProperty(window, "matchMedia", {
   writable: true,

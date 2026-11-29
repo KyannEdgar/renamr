@@ -3,16 +3,26 @@ import { describe, expect, it } from "vitest";
 import { FeatureGrid } from "./FeatureGrid";
 
 describe("FeatureGrid Component", () => {
-  it("renders feature section heading and all 4 core value proposition cards", () => {
+  it("renders Magic Bento showcase heading and all 4 key tiles", () => {
     render(<FeatureGrid />);
 
     expect(
-      screen.getByRole("heading", { name: /built for speed, privacy & precision/i })
+      screen.getByRole("heading", {
+        name: /designed to save hours, not just rename one file\./i,
+      })
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("heading", { name: /cloud-native speed/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /rekognition precision/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /zero storage bloat/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /multi-tenant security/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /select 100 photos\. export 1 clean zip\./i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /instant finder & search clarity/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "1. Drop Any Batch" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /sort vacation albums & camera rolls in two clicks\./i,
+      })
+    ).toBeInTheDocument();
   });
 });

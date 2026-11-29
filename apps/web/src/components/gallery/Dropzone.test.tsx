@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Dropzone } from "./Dropzone";
 
 describe("Dropzone", () => {
-  it("renders accessible button role and attributes", () => {
+  it("renders accessible button role and attributes without backend jargon", () => {
     const handleFiles = vi.fn();
     const { container } = render(
       <Dropzone onFilesSelected={handleFiles} isUploading={false} />
@@ -12,6 +12,9 @@ describe("Dropzone", () => {
     const dropzone = screen.getByRole("button");
     expect(dropzone).toHaveAttribute("tabindex", "0");
     expect(dropzone).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByText(/upload 1 or 100\+ at once/i)).toBeInTheDocument();
+    expect(screen.queryByText(/AWS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bS3\b/)).not.toBeInTheDocument();
 
     const hiddenInput = container.querySelector(
       'input[type="file"]'
@@ -27,15 +30,13 @@ describe("Dropzone", () => {
 
     const dropzone = screen.getByRole("button");
 
-    // Drag over adds .dragging class
     fireEvent.dragOver(dropzone);
     expect(dropzone.className).toContain("dragging");
+    expect(screen.getByText("Release to start auto-renaming")).toBeInTheDocument();
 
-    // Drag leave removes .dragging class
     fireEvent.dragLeave(dropzone);
     expect(dropzone.className).not.toContain("dragging");
 
-    // Drop file invokes onFilesSelected
     const testFile = new File(["test-content"], "test.png", { type: "image/png" });
     fireEvent.drop(dropzone, {
       dataTransfer: {
@@ -54,15 +55,12 @@ describe("Dropzone", () => {
     const dropzone = screen.getByRole("button");
     const clickSpy = vi.spyOn(HTMLInputElement.prototype, "click");
 
-    // Enter key triggers click
     fireEvent.keyDown(dropzone, { key: "Enter" });
     expect(clickSpy).toHaveBeenCalledTimes(1);
 
-    // Space key triggers click and prevents default scroll
     fireEvent.keyDown(dropzone, { key: " " });
     expect(clickSpy).toHaveBeenCalledTimes(2);
 
-    // Tab key should NOT trigger click
     fireEvent.keyDown(dropzone, { key: "Tab" });
     expect(clickSpy).toHaveBeenCalledTimes(2);
 
@@ -85,24 +83,31 @@ describe("Dropzone", () => {
     expect(handleFiles).toHaveBeenCalledTimes(1);
   });
 
-  it("disables user interactions and displays uploading message during upload", () => {
+  it("disables user interactions and displays friendly uploading message during single and batch uploads", () => {
     const handleFiles = vi.fn();
-    render(<Dropzone onFilesSelected={handleFiles} isUploading={true} />);
+    const { rerender } = render(
+      <Dropzone onFilesSelected={handleFiles} isUploading={true} />
+    );
 
     const dropzone = screen.getByRole("button");
-    expect(screen.getByText("Uploading directly to S3...")).toBeInTheDocument();
+    expect(screen.getByText("Uploading your photos...")).toBeInTheDocument();
     expect(dropzone).toHaveAttribute("aria-disabled", "true");
 
     const clickSpy = vi.spyOn(HTMLInputElement.prototype, "click");
-
-    // Clicking while uploading should not open file dialog
     fireEvent.click(dropzone);
     expect(clickSpy).not.toHaveBeenCalled();
-
-    // Key presses should not open file dialog
     fireEvent.keyDown(dropzone, { key: "Enter" });
     expect(clickSpy).not.toHaveBeenCalled();
-
     clickSpy.mockRestore();
+
+    rerender(
+      <Dropzone
+        onFilesSelected={handleFiles}
+        isUploading={true}
+        progress={{ completed: 2, total: 5, currentFile: "beach.jpg" }}
+      />
+    );
+    expect(screen.getByText("Uploading photos (2 of 5)...")).toBeInTheDocument();
+    expect(screen.getByText("Uploading: beach.jpg")).toBeInTheDocument();
   });
 });

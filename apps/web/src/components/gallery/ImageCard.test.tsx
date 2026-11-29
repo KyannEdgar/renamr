@@ -19,7 +19,7 @@ describe("ImageCard", () => {
     render(<ImageCard item={item} />);
 
     expect(screen.getByText("dog_golden_retriever.jpg")).toBeInTheDocument();
-    expect(screen.getByText(/from raw_upload.jpg/)).toBeInTheDocument();
+    expect(screen.getByText(/was raw_upload.jpg/)).toBeInTheDocument();
 
     const badge = screen.getByRole("status");
     expect(badge).toHaveTextContent("COMPLETED");

@@ -1,4 +1,5 @@
 import { env } from "../config/env";
+import { getStoredSession, refreshSession } from "./auth";
 import type {
   ImageItem,
   UploadUrlRequest,
@@ -27,20 +28,66 @@ export class UnauthorizedError extends ApiError {
   }
 }
 
+function normalizeNetworkError(err: unknown, contextLabel: string): Error {
+  if (err instanceof ApiError) return err;
+  if (err instanceof TypeError) {
+    return new Error(
+      `Unable to reach the ${contextLabel} right now. Check your internet connection or try refreshing the page.`
+    );
+  }
+  return err instanceof Error ? err : new Error(`Unexpected ${contextLabel} error.`);
+}
+
+async function resolveBearerToken(fallbackToken?: string): Promise<string | undefined> {
+  const stored = getStoredSession();
+  if (!stored) return fallbackToken;
+
+  const isExpiringSoon = Date.now() >= stored.expiresAt - 60_000;
+  if (isExpiringSoon && stored.refreshToken) {
+    const renewed = await refreshSession();
+    if (renewed?.idToken) {
+      return renewed.idToken;
+    }
+  }
+  return fallbackToken ?? stored.idToken;
+}
+
 export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
-  token?: string
+  token?: string,
+  retryOnAuth = true
 ): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-  if (options.body && !(options.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
+  const activeToken = await resolveBearerToken(token);
+
+  const buildHeaders = (bearer?: string) => {
+    const headers = new Headers(options.headers);
+    if (bearer) {
+      headers.set("Authorization", `Bearer ${bearer}`);
+    }
+    if (options.body && !(options.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+    }
+    return headers;
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, { ...options, headers: buildHeaders(activeToken) });
+  } catch (err: unknown) {
+    throw normalizeNetworkError(err, "renaming service");
   }
 
-  const response = await fetch(endpoint, { ...options, headers });
+  if (response.status === 401 && retryOnAuth) {
+    const stored = getStoredSession();
+    if (stored?.refreshToken) {
+      const renewed = await refreshSession();
+      if (renewed?.idToken && renewed.idToken !== activeToken) {
+        return apiFetch<T>(endpoint, options, renewed.idToken, false);
+      }
+    }
+    throw new UnauthorizedError();
+  }
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -109,10 +156,15 @@ export async function uploadToS3(
   }
   formData.append("file", file);
 
-  const response = await fetch(uploadUrl, {
-    method: "POST",
-    body: formData,
-  });
+  let response: Response;
+  try {
+    response = await fetch(uploadUrl, {
+      method: "POST",
+      body: formData,
+    });
+  } catch (err: unknown) {
+    throw normalizeNetworkError(err, "upload server");
+  }
 
   if (!response.ok) {
     throw new Error(`Direct S3 upload rejected (${response.status})`);

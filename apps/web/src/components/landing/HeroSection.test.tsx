@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HeroSection } from "./HeroSection";
 import { AuthContext } from "../../contexts/AuthContext";
+import { ThemeProvider } from "../../contexts/ThemeContext";
 import type { AuthContextValue } from "../../types";
 
 function renderHeroWithAuth(loginMock = vi.fn()) {
@@ -22,50 +23,65 @@ function renderHeroWithAuth(loginMock = vi.fn()) {
   };
 
   return render(
-    <AuthContext.Provider value={contextValue}>
-      <HeroSection />
-    </AuthContext.Provider>
+    <ThemeProvider>
+      <AuthContext.Provider value={contextValue}>
+        <HeroSection />
+      </AuthContext.Provider>
+    </ThemeProvider>
   );
 }
 
 describe("HeroSection Component", () => {
-  it("renders headline, badge, and value proposition", () => {
+  it("renders batch visual headline, badge, stats strip, and zero backend jargon", () => {
     renderHeroWithAuth();
 
-    expect(screen.getByText("Cloud-Native AWS Rekognition Engine")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /transform raw filenames into descriptive assets in seconds/i,
-      })
-    ).toBeInTheDocument();
+    expect(screen.getByText(/batch visual renaming/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /rename 100 photos at once/i
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /download everything in one zip/i
+    );
+    expect(screen.getByText("Photos per batch")).toBeInTheDocument();
+    expect(screen.getByText("Scene accuracy")).toBeInTheDocument();
+    expect(screen.getByText("ZIP archive export")).toBeInTheDocument();
+
+    expect(screen.queryByText(/AWS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Rekognition/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cognito/i)).not.toBeInTheDocument();
   });
 
-  it("renders CTAs and triggers Google login on click", () => {
+  it("renders primary CTAs and triggers Google login on click", () => {
     const loginMock = vi.fn();
     renderHeroWithAuth(loginMock);
 
-    const getStartedLink = screen.getByRole("link", { name: /get started free/i });
-    expect(getStartedLink).toHaveAttribute("href", "/auth");
+    const startLink = screen.getByRole("link", { name: /start free workspace/i });
+    expect(startLink).toHaveAttribute("href", "/auth?mode=signup");
 
-    const livePlaygroundLink = screen.getByRole("link", { name: /try live playground/i });
-    expect(livePlaygroundLink).toHaveAttribute("href", "#playground");
+    const demoLink = screen.getByRole("link", { name: /interactive studio/i });
+    expect(demoLink).toHaveAttribute("href", "#playground");
 
-    const googleBtn = screen.getByRole("button", { name: /continue with google/i });
+    const googleBtn = screen.getByRole("button", { name: /google sign in/i });
     fireEvent.click(googleBtn);
     expect(loginMock).toHaveBeenCalledWith("Google");
   });
 
-  it("renders flanking liquid glass metric cards and scroll prompt", () => {
+  it("renders interactive CardSwap sample switcher and updates active card on click", () => {
     renderHeroWithAuth();
 
-    expect(screen.getByText("Detection Engine")).toBeInTheDocument();
-    expect(screen.getByText("99.4% Confidence")).toBeInTheDocument();
-    expect(screen.getByText("Processing Speed")).toBeInTheDocument();
-    expect(screen.getByText("120ms Latency")).toBeInTheDocument();
-    expect(screen.getByText(/scroll to experience/i)).toBeInTheDocument();
+    expect(screen.getByText("IMG_20261120_9482.JPG")).toBeInTheDocument();
+    expect(screen.getByText("golden-retriever-yellow-flowers-grass.jpg")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /show travel shoot example/i }));
+    expect(screen.getByText("DSC_0048_RAW.PNG")).toBeInTheDocument();
+    expect(screen.getByText("mountain-summit-sunset-landscape.png")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /show product & workspace example/i }));
+    expect(screen.getByText("Screenshot_20261118.PNG")).toBeInTheDocument();
+    expect(screen.getByText("modern-web-dashboard-analytics.png")).toBeInTheDocument();
   });
 
-  it("scrolls smoothly to section when in-page CTA or scroll prompt is clicked without updating URL hash", () => {
+  it("scrolls smoothly to Interactive Compare Studio without updating URL hash", () => {
     const scrollToMock = vi.fn();
     window.scrollTo = scrollToMock;
     const pushStateSpy = vi.spyOn(window.history, "pushState");
@@ -87,8 +103,8 @@ describe("HeroSection Component", () => {
 
     renderHeroWithAuth();
 
-    const playgroundCta = screen.getByRole("link", { name: /try live playground/i });
-    fireEvent.click(playgroundCta);
+    const demoCta = screen.getByRole("link", { name: /interactive studio/i });
+    fireEvent.click(demoCta);
 
     expect(scrollToMock).toHaveBeenCalledWith(
       expect.objectContaining({

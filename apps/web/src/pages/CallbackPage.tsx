@@ -28,7 +28,7 @@ export function CallbackPage() {
     <Shell>
       <AuthCard
         title="Signing in..."
-        subtitle="Completing PKCE token exchange with Cognito."
+        subtitle="Finishing your sign-in securely. You will be redirected right away."
         error={error}
       />
     </Shell>

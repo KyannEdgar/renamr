@@ -24,7 +24,7 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
     if (criteriaMet <= 2) return "Weak";
     if (criteriaMet === 3) return "Fair";
     if (criteriaMet === 4) return "Good";
-    return "Strong (Meets AWS Cognito Requirements)";
+    return "Strong Password";
   };
 
   const segments = [
@@ -36,7 +36,7 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
   ];
 
   const getSegmentColor = (index: number) => {
-    if (!segments[index]?.active) return "bg-white/10";
+    if (!segments[index]?.active) return "bg-black/10 dark:bg-white/10";
     if (criteriaMet <= 2) return "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]";
     if (criteriaMet === 3) return "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]";
     if (criteriaMet === 4) return "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]";

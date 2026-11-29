@@ -178,7 +178,7 @@ export function ImagePreviewModal({
               </div>
             )}
 
-            {/* Rekognition Detected Tags with Visual Progress Bars */}
+            {/* Detected visual tags with visual match progress bars */}
             <div className="mb-6">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted mb-2.5">
                 <Sparkles className="w-3.5 h-3.5 text-primary-neon" />
@@ -228,9 +228,9 @@ export function ImagePreviewModal({
               </div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5">
-                  <HardDrive className="w-3.5 h-3.5" /> Ingest Engine
+                  <HardDrive className="w-3.5 h-3.5" /> Delivery
                 </span>
-                <span className="text-text font-medium">Direct S3 Multipart</span>
+                <span className="text-text font-medium">Instant Secure Upload</span>
               </div>
             </div>
           </div>

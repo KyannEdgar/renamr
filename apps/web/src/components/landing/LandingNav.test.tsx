@@ -42,13 +42,18 @@ describe("LandingNav Component", () => {
     expect(brand).toHaveTextContent("Renamr.");
   });
 
-  it("renders anchor links for navigation", () => {
+  it("renders updated anchor links for Compare Studio, Showcase, and Workflow", () => {
     renderWithAuth();
 
-    expect(screen.getByRole("link", { name: /playground/i })).toHaveAttribute("href", "#playground");
-    expect(screen.getByRole("link", { name: /features/i })).toHaveAttribute("href", "#features");
-    expect(screen.getByRole("link", { name: /architecture/i })).toHaveAttribute("href", "#architecture");
-    expect(screen.queryByRole("link", { name: /^security$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /compare studio/i })).toHaveAttribute(
+      "href",
+      "#playground"
+    );
+    expect(screen.getByRole("link", { name: /showcase/i })).toHaveAttribute("href", "#features");
+    expect(screen.getByRole("link", { name: /workflow/i })).toHaveAttribute(
+      "href",
+      "#how-it-works"
+    );
   });
 
   it("renders 'Sign Up' CTA and 'Log In' link leading to /auth?mode=... when unauthenticated", () => {
@@ -65,7 +70,7 @@ describe("LandingNav Component", () => {
     expect(screen.queryByTestId("dashboard-cta")).not.toBeInTheDocument();
   });
 
-  it("renders 'Go to Dashboard' CTA leading to /dashboard when authenticated", () => {
+  it("renders 'Dashboard' CTA leading to /dashboard when authenticated", () => {
     renderWithAuth({
       session: {
         idToken: "mock.jwt.token",
@@ -102,8 +107,8 @@ describe("LandingNav Component", () => {
 
     renderWithAuth();
 
-    const playgroundLink = screen.getByRole("link", { name: /playground/i });
-    fireEvent.click(playgroundLink);
+    const demoLink = screen.getByRole("link", { name: /compare studio/i });
+    fireEvent.click(demoLink);
 
     expect(scrollToMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -115,5 +120,19 @@ describe("LandingNav Component", () => {
 
     document.body.removeChild(playgroundEl);
     pushStateSpy.mockRestore();
+  });
+
+  it("toggles mobile drawer menu open and closed", () => {
+    renderWithAuth();
+
+    const openBtn = screen.getByRole("button", { name: /open menu/i });
+    expect(openBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(openBtn);
+    expect(screen.getByRole("button", { name: /close menu/i })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.getAllByRole("link", { name: /compare studio/i }).length).toBe(2);
   });
 });

@@ -187,8 +187,8 @@ export function VerificationModal({
 
         {/* Security Stamp */}
         <div className="mt-5 pt-4 border-t border-black/5 dark:border-white/[0.06] flex items-center justify-center gap-1.5 text-muted">
-          <ShieldCheck className="w-3 h-3 text-emerald-400" />
-          <span className="text-[10px] font-medium">AWS Cognito Secure Verification</span>
+          <ShieldCheck className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
+          <span className="text-[10px] font-medium">Encrypted Account Verification</span>
         </div>
       </div>
     </div>

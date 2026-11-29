@@ -32,44 +32,51 @@ describe("useUpload hook", () => {
     });
 
     expect(result.current.uploading).toBe(false);
+    expect(result.current.progress).toBeNull();
     expect(result.current.error).toBeNull();
   });
 
-  it("uploads files sequentially and invokes onUploadComplete callback", async () => {
+  it("uploads single and batch files while clearing progress and invoking callback", async () => {
     const onUploadComplete = vi.fn();
 
-    globalThis.fetch = vi.fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 201,
-        json: async () => ({
-          imageId: "img-1",
-          uploadUrl: "https://bucket.s3.amazonaws.com",
-          fields: { key: "user/img-1.jpg" },
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-      });
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (typeof url === "string" && url.includes("/upload-url")) {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            imageId: "img-1",
+            uploadUrl: "https://bucket.s3.amazonaws.com",
+            fields: { key: "user/img-1.jpg" },
+          }),
+        };
+      }
+      return { ok: true, status: 204 };
+    }) as unknown as typeof fetch;
 
     const { result } = renderHook(() => useUpload("token-123", onUploadComplete));
 
-    const testFile = new File(["content"], "test.jpg", { type: "image/jpeg" });
+    const files = [
+      new File(["one"], "one.jpg", { type: "image/jpeg" }),
+      new File(["two"], "two.jpg", { type: "image/jpeg" }),
+    ];
+
     await act(async () => {
-      await result.current.uploadFiles([testFile]);
+      await result.current.uploadFiles(files);
     });
 
     expect(result.current.uploading).toBe(false);
+    expect(result.current.progress).toBeNull();
     expect(result.current.error).toBeNull();
     expect(onUploadComplete).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(4);
   });
 
   it("handles upload failure and clearError reset", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 401,
-    });
+    }) as unknown as typeof fetch;
 
     const { result } = renderHook(() => useUpload("token-123"));
 
